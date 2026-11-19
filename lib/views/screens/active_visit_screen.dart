@@ -48,7 +48,27 @@ class _ActiveVisitScreenState extends State<ActiveVisitScreen> {
     return '$hours:$minutes:$seconds';
   }
 
-  void _endVisit() {
+  Future<void> _endVisit() async {
+    final shouldEndVisit = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('End visit?'),
+        content: const Text('Are you sure you want to end this visit?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('End Visit'),
+          ),
+        ],
+      ),
+    );
+    if (shouldEndVisit != true || !mounted) return;
+
     widget.visitController.endVisit();
     Navigator.of(context).push(
       MaterialPageRoute<void>(

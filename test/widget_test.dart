@@ -226,6 +226,23 @@ void main() {
 
     await tester.tap(find.text('End Visit'));
     await tester.pumpAndSettle();
+    expect(
+      find.text('Are you sure you want to end this visit?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveVisitScreen), findsOneWidget);
+
+    await tester.tap(find.text('End Visit'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('End Visit'),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.byType(VisitReportScreen), findsOneWidget);
 
     await tester.ensureVisible(find.text('Submit Report'));
