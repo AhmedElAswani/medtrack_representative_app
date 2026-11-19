@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medtrack_representative_app/main.dart';
 import 'package:medtrack_representative_app/controllers/report_controller.dart';
 import 'package:medtrack_representative_app/controllers/task_controller.dart';
+import 'package:medtrack_representative_app/controllers/visit_controller.dart';
 import 'package:medtrack_representative_app/models/user_model.dart';
+import 'package:medtrack_representative_app/theme/app_theme.dart';
 import 'package:medtrack_representative_app/views/screens/active_visit_screen.dart';
 import 'package:medtrack_representative_app/views/screens/forgot_password_screen.dart';
 import 'package:medtrack_representative_app/views/screens/gps_verification_screen.dart';
@@ -115,48 +117,49 @@ void main() {
     expect(controller.completedTodayCount, 4);
   });
 
-  testWidgets('dashboard navigation opens tasks, reports, profile, and alerts', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomeDashboardScreen(
-          user: const UserModel(
-            name: 'Ahmed Mohamed',
-            email: 'rep@example.com',
-            role: 'Sales Representative',
+  testWidgets(
+    'dashboard navigation opens tasks, reports, profile, and alerts',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeDashboardScreen(
+            user: const UserModel(
+              name: 'Ahmed Mohamed',
+              email: 'rep@example.com',
+              role: 'Sales Representative',
+            ),
+            taskController: TaskController(),
+            reportController: ReportController(),
           ),
-          taskController: TaskController(),
-          reportController: ReportController(),
         ),
-      ),
-    );
+      );
 
-    await tester.ensureVisible(find.text('View My Tasks'));
-    await tester.tap(find.text('View My Tasks'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TasksScreen), findsOneWidget);
+      await tester.ensureVisible(find.text('View My Tasks'));
+      await tester.tap(find.text('View My Tasks'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TasksScreen), findsOneWidget);
 
-    await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeDashboardScreen), findsOneWidget);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeDashboardScreen), findsOneWidget);
 
-    await tester.tap(find.text('Reports'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReportsHistoryScreen), findsOneWidget);
+      await tester.tap(find.text('Reports'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportsHistoryScreen), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Profile'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProfileScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Notifications'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NotificationsScreen), findsOneWidget);
-  });
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('add task requires a title and adds it to the task list', (
     WidgetTester tester,
@@ -314,5 +317,77 @@ void main() {
       tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
       isFalse,
     );
+  });
+
+  testWidgets('all screens fit a 390 by 844 mobile viewport', (
+    WidgetTester tester,
+  ) async {
+    const user = UserModel(
+      name: 'Ahmed Mohamed',
+      email: 'rep@example.com',
+      role: 'Sales Representative',
+    );
+    final tasks = TaskController();
+    final reports = ReportController();
+    final visit = VisitController(representativeName: user.name)..startVisit();
+    final screens = <String, Widget>{
+      'Splash': const SplashScreen(),
+      'Onboarding': const OnboardingScreen(),
+      'Login': const LoginScreen(),
+      'Forgot Password': const ForgotPasswordScreen(),
+      'Home Dashboard': HomeDashboardScreen(
+        user: user,
+        taskController: tasks,
+        reportController: reports,
+      ),
+      'Tasks': TasksScreen(
+        taskController: tasks,
+        reportController: reports,
+        user: user,
+      ),
+      'Visit Details': VisitDetailsScreen(
+        visitController: visit,
+        reportController: reports,
+      ),
+      'GPS Verification': GPSVerificationScreen(
+        visitController: visit,
+        reportController: reports,
+      ),
+      'Active Visit': ActiveVisitScreen(
+        visitController: visit,
+        reportController: reports,
+      ),
+      'Visit Report': VisitReportScreen(
+        visitController: visit,
+        reportController: reports,
+      ),
+      'Visit Completed': VisitCompletedScreen(visitController: visit),
+      'Reports History': ReportsHistoryScreen(reportController: reports),
+      'Performance Dashboard': PerformanceDashboardScreen(
+        reportController: reports,
+      ),
+      'Notifications': const NotificationsScreen(),
+      'Profile': const ProfileScreen(user: user),
+      'Settings': const SettingsScreen(),
+    };
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    for (final screen in screens.entries) {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.lightTheme, home: screen.value),
+      );
+      await tester.pump();
+      final layoutException = tester.takeException();
+      expect(
+        layoutException,
+        isNull,
+        reason:
+            '${screen.key} should not overflow at 390 by 844: '
+            '${layoutException?.toStringDeep()}',
+      );
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
   });
 }
