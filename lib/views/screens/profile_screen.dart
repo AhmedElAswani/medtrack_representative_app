@@ -4,6 +4,7 @@ import '../../controllers/report_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import '../widgets/representative_illustration.dart';
 import 'performance_dashboard_screen.dart';
 import 'settings_screen.dart';
 
@@ -87,15 +88,7 @@ class ProfileScreen extends StatelessWidget {
                 AppCard(
                   child: Column(
                     children: [
-                      const CircleAvatar(
-                        radius: 38,
-                        backgroundColor: AppColors.lightGreen,
-                        child: Icon(
-                          Icons.person_outline,
-                          color: AppColors.primary,
-                          size: 42,
-                        ),
-                      ),
+                      const RepresentativeAvatar(),
                       const SizedBox(height: 12),
                       Text(
                         user.name,

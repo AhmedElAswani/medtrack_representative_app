@@ -22,6 +22,7 @@ import 'package:medtrack_representative_app/views/screens/tasks_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_completed_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_details_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_report_screen.dart';
+import 'package:medtrack_representative_app/views/widgets/representative_illustration.dart';
 
 void main() {
   testWidgets('splash advances to onboarding and then login', (
@@ -33,6 +34,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(RepresentativeIllustration), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
@@ -134,8 +136,9 @@ void main() {
         ),
       );
 
-      await tester.ensureVisible(find.text('View My Tasks'));
-      await tester.tap(find.text('View My Tasks'));
+      expect(find.text('Quick Actions'), findsNothing);
+      await tester.ensureVisible(find.byType(BottomNavigationBar));
+      await tester.tap(find.text('Tasks'));
       await tester.pumpAndSettle();
       expect(find.byType(TasksScreen), findsOneWidget);
 
@@ -321,6 +324,7 @@ void main() {
     );
 
     expect(find.text('Ahmed Mohamed'), findsOneWidget);
+    expect(find.byType(RepresentativeAvatar), findsOneWidget);
     expect(find.text('Personal Information'), findsOneWidget);
     expect(find.text('Performance'), findsOneWidget);
     expect(find.text('Help & Support'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_colors.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/representative_illustration.dart';
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -31,7 +32,9 @@ class OnboardingScreen extends StatelessWidget {
                       child: const Text('Skip'),
                     ),
                   ),
-                  Expanded(child: Center(child: _buildIllustration())),
+                  const Expanded(
+                    child: Center(child: RepresentativeIllustration()),
+                  ),
                   Text(
                     'Track Your Visits',
                     style: Theme.of(context).textTheme.titleLarge
@@ -68,61 +71,6 @@ class OnboardingScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildIllustration() {
-    return SizedBox(
-      width: 270,
-      height: 270,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 230,
-            height: 230,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [AppColors.lightGreen, Color(0xFFE7FBF4)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-          ),
-          Positioned(
-            right: 28,
-            top: 35,
-            child: Container(
-              width: 66,
-              height: 66,
-              decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Icon(
-                Icons.location_on,
-                color: AppColors.secondary,
-                size: 40,
-              ),
-            ),
-          ),
-          const Positioned(
-            left: 52,
-            bottom: 52,
-            child: Icon(Icons.person, color: AppColors.darkGreen, size: 160),
-          ),
-          Positioned(
-            left: 35,
-            top: 60,
-            child: Icon(
-              Icons.add_location_alt,
-              color: AppColors.primary.withValues(alpha: 0.65),
-              size: 30,
-            ),
-          ),
-        ],
       ),
     );
   }
