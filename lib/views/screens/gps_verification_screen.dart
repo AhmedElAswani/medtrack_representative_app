@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../widgets/map_preview.dart';
 import '../widgets/primary_button.dart';
 import 'active_visit_screen.dart';
+import 'notifications_screen.dart';
 
 class GPSVerificationScreen extends StatelessWidget {
   const GPSVerificationScreen({
@@ -25,7 +26,13 @@ class GPSVerificationScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () {},
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
             icon: const Icon(Icons.notifications_none),
           ),
         ],

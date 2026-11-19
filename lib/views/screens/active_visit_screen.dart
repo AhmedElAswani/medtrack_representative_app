@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/primary_button.dart';
 import 'visit_report_screen.dart';
+import 'notifications_screen.dart';
 
 class ActiveVisitScreen extends StatefulWidget {
   const ActiveVisitScreen({
@@ -68,7 +69,13 @@ class _ActiveVisitScreenState extends State<ActiveVisitScreen> {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () {},
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
             icon: const Icon(Icons.notifications_none),
           ),
         ],

@@ -7,6 +7,7 @@ import '../widgets/app_card.dart';
 import '../widgets/map_preview.dart';
 import '../widgets/primary_button.dart';
 import 'gps_verification_screen.dart';
+import 'notifications_screen.dart';
 
 class VisitDetailsScreen extends StatelessWidget {
   const VisitDetailsScreen({
@@ -27,7 +28,13 @@ class VisitDetailsScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () {},
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
             icon: const Icon(Icons.notifications_none),
           ),
         ],

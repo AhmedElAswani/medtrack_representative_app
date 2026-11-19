@@ -9,6 +9,8 @@ import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/representative_bottom_nav.dart';
 import 'reports_history_screen.dart';
+import 'notifications_screen.dart';
+import 'profile_screen.dart';
 import 'tasks_screen.dart';
 import 'visit_details_screen.dart';
 
@@ -40,6 +42,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         builder: (_) => TasksScreen(
           taskController: widget.taskController,
           reportController: widget.reportController,
+          user: widget.user,
         ),
       ),
     );
@@ -66,6 +69,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ProfileScreen(user: widget.user)),
+    );
+  }
+
+  void _openNotifications() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+    );
+  }
+
   void _selectNavigationItem(int index) {
     if (index == 0) return;
     if (index == 1) {
@@ -76,9 +91,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       _openReports();
       return;
     }
-
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: const Text('Profile is coming soon.')));
+    _openProfile();
   }
 
   @override
@@ -106,11 +119,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications are coming soon.')),
-              );
-            },
+            onPressed: _openNotifications,
             icon: const Icon(Icons.notifications_none),
           ),
           const SizedBox(width: 8),

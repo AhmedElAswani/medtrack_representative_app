@@ -10,9 +10,12 @@ import 'package:medtrack_representative_app/views/screens/gps_verification_scree
 import 'package:medtrack_representative_app/views/screens/home_dashboard_screen.dart';
 import 'package:medtrack_representative_app/views/screens/login_screen.dart';
 import 'package:medtrack_representative_app/views/screens/onboarding_screen.dart';
+import 'package:medtrack_representative_app/views/screens/notifications_screen.dart';
 import 'package:medtrack_representative_app/views/screens/performance_dashboard_screen.dart';
+import 'package:medtrack_representative_app/views/screens/profile_screen.dart';
 import 'package:medtrack_representative_app/views/screens/reports_history_screen.dart';
 import 'package:medtrack_representative_app/views/screens/splash_screen.dart';
+import 'package:medtrack_representative_app/views/screens/settings_screen.dart';
 import 'package:medtrack_representative_app/views/screens/tasks_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_completed_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_details_screen.dart';
@@ -89,6 +92,11 @@ void main() {
         home: TasksScreen(
           taskController: controller,
           reportController: ReportController(),
+          user: const UserModel(
+            name: 'Ahmed Mohamed',
+            email: 'rep@example.com',
+            role: 'Sales Representative',
+          ),
         ),
       ),
     );
@@ -107,7 +115,7 @@ void main() {
     expect(controller.completedTodayCount, 4);
   });
 
-  testWidgets('dashboard opens the task list and returns home', (
+  testWidgets('dashboard navigation opens tasks, reports, profile, and alerts', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -136,6 +144,18 @@ void main() {
     await tester.tap(find.text('Reports'));
     await tester.pumpAndSettle();
     expect(find.byType(ReportsHistoryScreen), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsScreen), findsOneWidget);
   });
 
   testWidgets('add task requires a title and adds it to the task list', (
@@ -147,6 +167,11 @@ void main() {
         home: TasksScreen(
           taskController: controller,
           reportController: ReportController(),
+          user: const UserModel(
+            name: 'Ahmed Mohamed',
+            email: 'rep@example.com',
+            role: 'Sales Representative',
+          ),
         ),
       ),
     );
@@ -248,5 +273,46 @@ void main() {
     expect(find.text('92%'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('110'), findsOneWidget);
+  });
+
+  testWidgets('notifications can be marked read', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
+
+    expect(find.text('Upcoming visit'), findsOneWidget);
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.circle), findsNothing);
+  });
+
+  testWidgets('profile opens settings and settings switches work', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ProfileScreen(
+          user: UserModel(
+            name: 'Ahmed Mohamed',
+            email: 'rep@example.com',
+            role: 'Sales Representative',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Ahmed Mohamed'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+
+    final firstSwitch = tester.widget<SwitchListTile>(
+      find.byType(SwitchListTile).first,
+    );
+    expect(firstSwitch.value, isTrue);
+    await tester.tap(find.byType(SwitchListTile).first);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
+      isFalse,
+    );
   });
 }
