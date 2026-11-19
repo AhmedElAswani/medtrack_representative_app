@@ -1,0 +1,127 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../controllers/visit_controller.dart';
+import '../../theme/app_colors.dart';
+import '../widgets/app_card.dart';
+import '../widgets/primary_button.dart';
+import 'visit_report_screen.dart';
+
+class ActiveVisitScreen extends StatefulWidget {
+  const ActiveVisitScreen({super.key, required this.visitController});
+
+  final VisitController visitController;
+
+  @override
+  State<ActiveVisitScreen> createState() => _ActiveVisitScreenState();
+}
+
+class _ActiveVisitScreenState extends State<ActiveVisitScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours.toString().padLeft(2, '0');
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$seconds';
+  }
+
+  void _endVisit() {
+    widget.visitController.endVisit();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            VisitReportScreen(visitController: widget.visitController),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visit = widget.visitController.visit;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Active Visit'),
+        actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  const SizedBox(height: 20),
+                  const Icon(
+                    Icons.local_pharmacy_outlined,
+                    size: 58,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    visit.customerName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 28),
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 22,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          _formatDuration(
+                            widget.visitController.elapsedDuration,
+                          ),
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                color: AppColors.primaryText,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Visit Duration',
+                          style: TextStyle(color: AppColors.secondaryText),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  PrimaryButton(label: 'End Visit', onPressed: _endVisit),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

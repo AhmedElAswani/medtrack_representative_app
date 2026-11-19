@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/task_controller.dart';
+import '../../controllers/visit_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/representative_bottom_nav.dart';
 import 'tasks_screen.dart';
+import 'visit_details_screen.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({
@@ -24,6 +26,9 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   final _homeController = HomeController();
+  late final VisitController _visitController = VisitController(
+    representativeName: widget.user.name,
+  );
 
   Future<void> _openTasks() async {
     await Navigator.of(context).push(
@@ -32,6 +37,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       ),
     );
     if (mounted) setState(() {});
+  }
+
+  void _openVisitDetails() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VisitDetailsScreen(visitController: _visitController),
+      ),
+    );
   }
 
   void _selectNavigationItem(int index) {
@@ -282,54 +295,61 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   Widget _buildUpcomingVisitCard() {
     return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.lightGreen,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.location_on_outlined,
-              color: AppColors.primary,
-            ),
+      child: InkWell(
+        key: const Key('upcoming-visit-card'),
+        onTap: _openVisitDetails,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.lightGreen,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.location_on_outlined,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _visitController.visit.customerName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _visitController.visit.address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _visitController.visit.visitTime,
+                      style: const TextStyle(
+                        color: AppColors.darkGreen,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.secondaryText),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _homeController.upcomingVisitName,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _homeController.upcomingVisitAddress,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.secondaryText,
-                    fontSize: 11,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _homeController.upcomingVisitTime,
-                  style: const TextStyle(
-                    color: AppColors.darkGreen,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: AppColors.secondaryText),
-        ],
+        ),
       ),
     );
   }
