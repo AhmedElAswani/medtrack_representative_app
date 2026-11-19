@@ -143,7 +143,12 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ProfileScreen(user: widget.user)),
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          user: widget.user,
+          reportController: widget.reportController,
+        ),
+      ),
     );
   }
 

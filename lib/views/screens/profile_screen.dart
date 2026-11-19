@@ -1,33 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/report_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'performance_dashboard_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.user});
+  const ProfileScreen({
+    super.key,
+    required this.user,
+    required this.reportController,
+  });
 
   final UserModel user;
+  final ReportController reportController;
+
+  void _openPersonalInformation(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Personal Information'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildDetail('Name', user.name),
+            const SizedBox(height: 14),
+            _buildDetail('Email address', user.email),
+            const SizedBox(height: 14),
+            _buildDetail('Role', user.role),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openPerformance(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PerformanceDashboardScreen(reportController: reportController),
+      ),
+    );
+  }
 
   void _openSettings(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
+  void _openHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Help & Support'),
+        content: const Text('Contact your manager for assistance.'),
         actions: [
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: () => _openSettings(context),
-            icon: const Icon(Icons.settings_outlined),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
           ),
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -62,34 +111,33 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 AppCard(
+                  padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      _buildProfileDetail(
-                        Icons.email_outlined,
-                        'Email address',
-                        user.email,
+                      _buildProfileAction(
+                        icon: Icons.person_outline,
+                        label: 'Personal Information',
+                        onTap: () => _openPersonalInformation(context),
                       ),
-                      const Divider(height: 24),
-                      _buildProfileDetail(
-                        Icons.badge_outlined,
-                        'Role',
-                        user.role,
+                      const Divider(height: 1),
+                      _buildProfileAction(
+                        icon: Icons.bar_chart_outlined,
+                        label: 'Performance',
+                        onTap: () => _openPerformance(context),
+                      ),
+                      const Divider(height: 1),
+                      _buildProfileAction(
+                        icon: Icons.settings_outlined,
+                        label: 'Settings',
+                        onTap: () => _openSettings(context),
+                      ),
+                      const Divider(height: 1),
+                      _buildProfileAction(
+                        icon: Icons.help_outline,
+                        label: 'Help & Support',
+                        onTap: () => _openHelp(context),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.settings_outlined,
-                      color: AppColors.primary,
-                    ),
-                    title: const Text('Settings'),
-                    subtitle: const Text('Manage app preferences'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _openSettings(context),
                   ),
                 ),
               ],
@@ -100,27 +148,26 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileDetail(IconData icon, String label, String value) {
-    return Row(
+  ListTile _buildProfileAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: AppColors.primary),
+      title: Text(label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+
+  Widget _buildDetail(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.secondaryText, size: 20),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 11,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
-            ],
-          ),
-        ),
+        Text(label, style: const TextStyle(color: AppColors.secondaryText)),
+        const SizedBox(height: 3),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
       ],
     );
   }

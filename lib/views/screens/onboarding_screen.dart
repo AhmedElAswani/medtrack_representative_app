@@ -17,50 +17,55 @@ class OnboardingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => _openLogin(context),
-                  child: const Text('Skip'),
-                ),
-              ),
-              Expanded(child: Center(child: _buildIllustration())),
-              Text(
-                'Track Your Visits',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontSize: 22),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Stay on track with your daily tasks and visits.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 14,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: Column(
                 children: [
-                  _OnboardingDot(selected: true),
-                  SizedBox(width: 6),
-                  _OnboardingDot(),
-                  SizedBox(width: 6),
-                  _OnboardingDot(),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => _openLogin(context),
+                      child: const Text('Skip'),
+                    ),
+                  ),
+                  Expanded(child: Center(child: _buildIllustration())),
+                  Text(
+                    'Track Your Visits',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontSize: 22),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Stay on track with your daily tasks and visits.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _OnboardingDot(selected: true),
+                      SizedBox(width: 6),
+                      _OnboardingDot(),
+                      SizedBox(width: 6),
+                      _OnboardingDot(),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  PrimaryButton(
+                    label: 'Next',
+                    onPressed: () => _openLogin(context),
+                  ),
                 ],
               ),
-              const SizedBox(height: 22),
-              PrimaryButton(
-                label: 'Next',
-                onPressed: () => _openLogin(context),
-              ),
-            ],
+            ),
           ),
         ),
       ),

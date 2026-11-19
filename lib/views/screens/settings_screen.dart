@@ -12,7 +12,17 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
-  bool _taskRemindersEnabled = true;
+  bool _locationServicesEnabled = true;
+  bool _darkModeEnabled = false;
+  String _language = 'English';
+
+  void _showAbout() {
+    showAboutDialog(
+      context: context,
+      applicationName: 'MedTrack Representative',
+      applicationVersion: '1.0.0',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,18 +35,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(
-                  'Notifications',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 10),
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
                       SwitchListTile(
-                        title: const Text('Push notifications'),
-                        subtitle: const Text('Receive app notifications'),
+                        secondary: const Icon(
+                          Icons.notifications_none,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text('Notifications'),
                         value: _notificationsEnabled,
                         activeThumbColor: AppColors.primary,
                         onChanged: (value) =>
@@ -44,27 +52,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('Task reminders'),
-                        subtitle: const Text(
-                          'Get reminders for scheduled tasks',
+                        secondary: const Icon(
+                          Icons.location_on_outlined,
+                          color: AppColors.primary,
                         ),
-                        value: _taskRemindersEnabled,
+                        title: const Text('Location Services'),
+                        value: _locationServicesEnabled,
                         activeThumbColor: AppColors.primary,
                         onChanged: (value) =>
-                            setState(() => _taskRemindersEnabled = value),
+                            setState(() => _locationServicesEnabled = value),
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        secondary: const Icon(
+                          Icons.dark_mode_outlined,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text('Dark Mode'),
+                        value: _darkModeEnabled,
+                        activeThumbColor: AppColors.primary,
+                        onChanged: (value) =>
+                            setState(() => _darkModeEnabled = value),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.language,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text('Language'),
+                        trailing: DropdownButton<String>(
+                          value: _language,
+                          underline: const SizedBox.shrink(),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'English',
+                              child: Text('English'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Arabic',
+                              child: Text('Arabic'),
+                            ),
+                          ],
+                          onChanged: (language) {
+                            if (language == null) return;
+                            setState(() => _language = language);
+                          },
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.info_outline,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text('About App'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _showAbout,
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text('About', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 10),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: const ListTile(
-                    leading: Icon(Icons.info_outline, color: AppColors.primary),
-                    title: Text('MedTrack Representative'),
-                    subtitle: Text('Version 1.0.0'),
                   ),
                 ),
               ],

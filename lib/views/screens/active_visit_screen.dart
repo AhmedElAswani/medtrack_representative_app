@@ -129,7 +129,12 @@ class _ActiveVisitScreenState extends State<ActiveVisitScreen> {
                     ),
                   ),
                   const Spacer(),
-                  PrimaryButton(label: 'End Visit', onPressed: _endVisit),
+                  PrimaryButton(
+                    label: 'End Visit',
+                    onPressed: _endVisit,
+                    backgroundColor: AppColors.error,
+                    foregroundColor: AppColors.white,
+                  ),
                   const SizedBox(height: 12),
                 ],
               ),

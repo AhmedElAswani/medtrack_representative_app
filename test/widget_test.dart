@@ -291,21 +291,42 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: ProfileScreen(
-          user: UserModel(
+          user: const UserModel(
             name: 'Ahmed Mohamed',
             email: 'rep@example.com',
             role: 'Sales Representative',
           ),
+          reportController: ReportController(),
         ),
       ),
     );
 
     expect(find.text('Ahmed Mohamed'), findsOneWidget);
+    expect(find.text('Personal Information'), findsOneWidget);
+    expect(find.text('Performance'), findsOneWidget);
+    expect(find.text('Help & Support'), findsOneWidget);
+
+    await tester.tap(find.text('Personal Information'));
+    await tester.pumpAndSettle();
+    expect(find.text('rep@example.com'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Performance'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PerformanceDashboardScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Location Services'), findsOneWidget);
+    expect(find.text('Dark Mode'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('About App'), findsOneWidget);
 
     final firstSwitch = tester.widget<SwitchListTile>(
       find.byType(SwitchListTile).first,
@@ -367,7 +388,7 @@ void main() {
         reportController: reports,
       ),
       'Notifications': const NotificationsScreen(),
-      'Profile': const ProfileScreen(user: user),
+      'Profile': ProfileScreen(user: user, reportController: reports),
       'Settings': const SettingsScreen(),
     };
 
