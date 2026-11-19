@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/report_controller.dart';
 import '../../controllers/visit_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
@@ -7,9 +8,14 @@ import '../widgets/primary_button.dart';
 import 'visit_completed_screen.dart';
 
 class VisitReportScreen extends StatefulWidget {
-  const VisitReportScreen({super.key, required this.visitController});
+  const VisitReportScreen({
+    super.key,
+    required this.visitController,
+    required this.reportController,
+  });
 
   final VisitController visitController;
+  final ReportController reportController;
 
   @override
   State<VisitReportScreen> createState() => _VisitReportScreenState();
@@ -24,6 +30,9 @@ class _VisitReportScreenState extends State<VisitReportScreen> {
       _showValidation = true;
     });
     if (!widget.visitController.submitReport()) return;
+    widget.reportController.addPendingReport(
+      widget.visitController.visit.customerName,
+    );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>

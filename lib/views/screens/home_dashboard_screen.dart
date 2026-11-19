@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/home_controller.dart';
+import '../../controllers/report_controller.dart';
 import '../../controllers/task_controller.dart';
 import '../../controllers/visit_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/representative_bottom_nav.dart';
+import 'reports_history_screen.dart';
 import 'tasks_screen.dart';
 import 'visit_details_screen.dart';
 
@@ -15,10 +17,12 @@ class HomeDashboardScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.taskController,
+    required this.reportController,
   });
 
   final UserModel user;
   final TaskController taskController;
+  final ReportController reportController;
 
   @override
   State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
@@ -33,16 +37,31 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   Future<void> _openTasks() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TasksScreen(taskController: widget.taskController),
+        builder: (_) => TasksScreen(
+          taskController: widget.taskController,
+          reportController: widget.reportController,
+        ),
       ),
     );
     if (mounted) setState(() {});
   }
 
+  void _openReports() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ReportsHistoryScreen(reportController: widget.reportController),
+      ),
+    );
+  }
+
   void _openVisitDetails() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => VisitDetailsScreen(visitController: _visitController),
+        builder: (_) => VisitDetailsScreen(
+          visitController: _visitController,
+          reportController: widget.reportController,
+        ),
       ),
     );
   }
@@ -53,14 +72,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       _openTasks();
       return;
     }
+    if (index == 2) {
+      _openReports();
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          index == 2 ? 'Reports are coming soon.' : 'Profile is coming soon.',
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: const Text('Profile is coming soon.')));
   }
 
   @override

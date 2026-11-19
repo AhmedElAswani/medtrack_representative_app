@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medtrack_representative_app/main.dart';
+import 'package:medtrack_representative_app/controllers/report_controller.dart';
 import 'package:medtrack_representative_app/controllers/task_controller.dart';
 import 'package:medtrack_representative_app/models/user_model.dart';
 import 'package:medtrack_representative_app/views/screens/active_visit_screen.dart';
@@ -9,6 +10,8 @@ import 'package:medtrack_representative_app/views/screens/gps_verification_scree
 import 'package:medtrack_representative_app/views/screens/home_dashboard_screen.dart';
 import 'package:medtrack_representative_app/views/screens/login_screen.dart';
 import 'package:medtrack_representative_app/views/screens/onboarding_screen.dart';
+import 'package:medtrack_representative_app/views/screens/performance_dashboard_screen.dart';
+import 'package:medtrack_representative_app/views/screens/reports_history_screen.dart';
 import 'package:medtrack_representative_app/views/screens/splash_screen.dart';
 import 'package:medtrack_representative_app/views/screens/tasks_screen.dart';
 import 'package:medtrack_representative_app/views/screens/visit_completed_screen.dart';
@@ -82,7 +85,12 @@ void main() {
   ) async {
     final controller = TaskController();
     await tester.pumpWidget(
-      MaterialApp(home: TasksScreen(taskController: controller)),
+      MaterialApp(
+        home: TasksScreen(
+          taskController: controller,
+          reportController: ReportController(),
+        ),
+      ),
     );
 
     expect(controller.todayTaskCount, 5);
@@ -111,6 +119,7 @@ void main() {
             role: 'Sales Representative',
           ),
           taskController: TaskController(),
+          reportController: ReportController(),
         ),
       ),
     );
@@ -123,6 +132,10 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeDashboardScreen), findsOneWidget);
+
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportsHistoryScreen), findsOneWidget);
   });
 
   testWidgets('add task requires a title and adds it to the task list', (
@@ -130,7 +143,12 @@ void main() {
   ) async {
     final controller = TaskController();
     await tester.pumpWidget(
-      MaterialApp(home: TasksScreen(taskController: controller)),
+      MaterialApp(
+        home: TasksScreen(
+          taskController: controller,
+          reportController: ReportController(),
+        ),
+      ),
     );
 
     await tester.tap(find.byTooltip('Add task'));
@@ -149,6 +167,7 @@ void main() {
   testWidgets('visit workflow verifies, reports, and returns home', (
     WidgetTester tester,
   ) async {
+    final reportController = ReportController();
     await tester.pumpWidget(
       MaterialApp(
         home: HomeDashboardScreen(
@@ -158,6 +177,7 @@ void main() {
             role: 'Sales Representative',
           ),
           taskController: TaskController(),
+          reportController: reportController,
         ),
       ),
     );
@@ -198,5 +218,35 @@ void main() {
     await tester.tap(find.text('Back to Home'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeDashboardScreen), findsOneWidget);
+
+    await tester.tap(find.text('Reports'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportsHistoryScreen), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('report filters and performance dashboard use mock data', (
+    WidgetTester tester,
+  ) async {
+    final controller = ReportController();
+    await tester.pumpWidget(
+      MaterialApp(home: ReportsHistoryScreen(reportController: controller)),
+    );
+
+    expect(find.text('ABC Pharma'), findsOneWidget);
+    expect(find.text('Approved'), findsWidgets);
+    expect(find.text('Pending'), findsOneWidget);
+
+    await tester.tap(find.text('This Month'));
+    await tester.pumpAndSettle();
+    expect(find.text('XYZ Medical'), findsOneWidget);
+    expect(find.text('Health Plus'), findsNothing);
+
+    await tester.tap(find.text('View Performance'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PerformanceDashboardScreen), findsOneWidget);
+    expect(find.text('92%'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('110'), findsOneWidget);
   });
 }

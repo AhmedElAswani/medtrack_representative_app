@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/report_controller.dart';
 import '../../controllers/visit_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
@@ -9,9 +10,14 @@ import '../widgets/primary_button.dart';
 import 'visit_report_screen.dart';
 
 class ActiveVisitScreen extends StatefulWidget {
-  const ActiveVisitScreen({super.key, required this.visitController});
+  const ActiveVisitScreen({
+    super.key,
+    required this.visitController,
+    required this.reportController,
+  });
 
   final VisitController visitController;
+  final ReportController reportController;
 
   @override
   State<ActiveVisitScreen> createState() => _ActiveVisitScreenState();
@@ -45,8 +51,10 @@ class _ActiveVisitScreenState extends State<ActiveVisitScreen> {
     widget.visitController.endVisit();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            VisitReportScreen(visitController: widget.visitController),
+        builder: (_) => VisitReportScreen(
+          visitController: widget.visitController,
+          reportController: widget.reportController,
+        ),
       ),
     );
   }

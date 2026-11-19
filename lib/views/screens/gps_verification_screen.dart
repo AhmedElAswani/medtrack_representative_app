@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/report_controller.dart';
 import '../../controllers/visit_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/map_preview.dart';
@@ -7,9 +8,14 @@ import '../widgets/primary_button.dart';
 import 'active_visit_screen.dart';
 
 class GPSVerificationScreen extends StatelessWidget {
-  const GPSVerificationScreen({super.key, required this.visitController});
+  const GPSVerificationScreen({
+    super.key,
+    required this.visitController,
+    required this.reportController,
+  });
 
   final VisitController visitController;
+  final ReportController reportController;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +103,7 @@ class GPSVerificationScreen extends StatelessWidget {
                               MaterialPageRoute<void>(
                                 builder: (_) => ActiveVisitScreen(
                                   visitController: visitController,
+                                  reportController: reportController,
                                 ),
                               ),
                             );

@@ -1,15 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/report_controller.dart';
 import '../../controllers/task_controller.dart';
 import '../../models/task_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/representative_bottom_nav.dart';
 import '../widgets/task_card.dart';
+import 'reports_history_screen.dart';
 
 class TasksScreen extends StatefulWidget {
-  const TasksScreen({super.key, required this.taskController});
+  const TasksScreen({
+    super.key,
+    required this.taskController,
+    required this.reportController,
+  });
 
   final TaskController taskController;
+  final ReportController reportController;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -121,14 +128,18 @@ class _TasksScreenState extends State<TasksScreen> {
       Navigator.of(context).pop();
       return;
     }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          index == 2 ? 'Reports are coming soon.' : 'Profile is coming soon.',
+    if (index == 2) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ReportsHistoryScreen(reportController: widget.reportController),
         ),
-      ),
-    );
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Profile is coming soon.')));
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/report_controller.dart';
 import '../../controllers/task_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
@@ -62,8 +63,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            HomeDashboardScreen(user: user, taskController: TaskController()),
+        builder: (_) => HomeDashboardScreen(
+          user: user,
+          taskController: TaskController(),
+          reportController: ReportController(),
+        ),
       ),
     );
   }
