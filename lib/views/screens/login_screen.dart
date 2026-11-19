@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/task_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/medtrack_logo.dart';
 import '../widgets/primary_button.dart';
 import 'forgot_password_screen.dart';
+import 'home_dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,8 +60,12 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (user == null) return;
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Welcome, ${user.name}')));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            HomeDashboardScreen(user: user, taskController: TaskController()),
+      ),
+    );
   }
 
   void _openForgotPassword() {
