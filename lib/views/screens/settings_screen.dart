@@ -13,9 +13,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
   bool _locationServicesEnabled = true;
-  bool _darkModeEnabled = false;
-  String _language = 'English';
-
   void _showAbout() {
     showAboutDialog(
       context: context,
@@ -69,10 +66,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: AppColors.primary,
                         ),
                         title: const Text('Dark Mode'),
-                        value: _darkModeEnabled,
+                        subtitle: const Text(
+                          'UI only — theme switching is not implemented.',
+                        ),
+                        value: false,
                         activeThumbColor: AppColors.primary,
-                        onChanged: (value) =>
-                            setState(() => _darkModeEnabled = value),
+                        onChanged: null,
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -81,24 +80,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: AppColors.primary,
                         ),
                         title: const Text('Language'),
-                        trailing: DropdownButton<String>(
-                          value: _language,
-                          underline: const SizedBox.shrink(),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'English',
-                              child: Text('English'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Arabic',
-                              child: Text('Arabic'),
-                            ),
-                          ],
-                          onChanged: (language) {
-                            if (language == null) return;
-                            setState(() => _language = language);
-                          },
+                        subtitle: const Text(
+                          'Arabic localization is not implemented.',
                         ),
+                        trailing: const Text('English'),
                       ),
                       const Divider(height: 1),
                       ListTile(
