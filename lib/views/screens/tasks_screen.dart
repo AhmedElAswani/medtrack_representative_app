@@ -1,24 +1,23 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../blocs/tasks/task_bloc.dart';
 import '../../controllers/report_controller.dart';
-import '../../controllers/task_controller.dart';
 import '../../models/task_model.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/representative_bottom_nav.dart';
 import '../widgets/task_card.dart';
-import 'reports_history_screen.dart';
 import 'profile_screen.dart';
+import 'reports_history_screen.dart';
 
 class TasksScreen extends StatefulWidget {
   const TasksScreen({
     super.key,
-    required this.taskController,
     required this.reportController,
     required this.user,
   });
 
-  final TaskController taskController;
   final ReportController reportController;
   final UserModel user;
 
@@ -27,101 +26,141 @@ class TasksScreen extends StatefulWidget {
 }
 
 class _TasksScreenState extends State<TasksScreen> {
-  TaskFilter _selectedFilter = TaskFilter.all;
   bool _searching = false;
   String _searchText = '';
 
-  List<TaskModel> get _visibleTasks {
-    final tasks = widget.taskController.tasksFor(_selectedFilter);
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<TaskBloc>().state is TaskInitial) {
+      context.read<TaskBloc>().add(TaskListRequested());
+    }
+  }
+
+  List<TaskModel> _visibleTasks(TaskLoaded state) {
+    final tasks = state.visibleTasks;
     if (_searchText.isEmpty) return tasks;
+    final searchText = _searchText.toLowerCase();
     return tasks
         .where(
           (task) =>
-              task.title.toLowerCase().contains(_searchText.toLowerCase()) ||
-              task.customerName.toLowerCase().contains(
-                _searchText.toLowerCase(),
-              ),
+              task.title.toLowerCase().contains(searchText) ||
+              task.customerName.toLowerCase().contains(searchText),
         )
         .toList();
   }
 
-  void _toggleTask(String taskId) {
-    setState(() {
-      widget.taskController.toggleCompletion(taskId);
-    });
-  }
-
-  Future<void> _showAddTaskDialog() async {
-    final formKey = GlobalKey<FormState>();
-    var enteredTitle = '';
-    final title = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Add Task'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Task name'),
-            onSaved: (value) => enteredTitle = value?.trim() ?? '',
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Task name is required'
-                : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              formKey.currentState!.save();
-              Navigator.of(dialogContext).pop(enteredTitle);
-            },
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-
-    if (!mounted) return;
-    if (title == null) return;
-    final added = widget.taskController.addTask(title);
-    if (!added) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Task name is required.')));
-      return;
-    }
-    setState(() {
-      _selectedFilter = TaskFilter.all;
-      _searchText = '';
-      _searching = false;
-    });
-  }
-
   void _showTaskDetails(TaskModel task) {
+    context.read<TaskBloc>().add(TaskDetailsRequested(task));
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(task.title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            Text('Customer: ${task.customerName}'),
-            const SizedBox(height: 8),
-            Text(
-              task.schedule,
+      isScrollControlled: true,
+      builder: (context) => BlocBuilder<TaskBloc, TaskState>(
+        builder: (context, state) {
+          if (state is! TaskLoaded) {
+            return const SizedBox(
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (state.detailsLoading) {
+            return const SizedBox(
+              height: 180,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (state.detailsError != null) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(state.detailsError!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => context.read<TaskBloc>().add(
+                      TaskDetailsRequested(task),
+                    ),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final details = state.selectedDetails;
+          if (details == null) {
+            return const SizedBox(
+              height: 180,
+              child: Center(child: Text('Task details are unavailable.')),
+            );
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    details.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  _detailRow('Customer', details.customerName),
+                  _detailRow('Scheduled', details.schedule),
+                  _detailRow('Status', details.status),
+                  if (details.customerAddress != null)
+                    _detailRow('Address', details.customerAddress!),
+                  if (details.customerPhone != null)
+                    _detailRow('Phone', details.customerPhone!),
+                  if (details.medicines.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Assigned products',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    ...details.medicines.map(
+                      (medicine) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(medicine.name),
+                        subtitle: Text(
+                          [
+                            medicine.strength,
+                            medicine.dosageForm,
+                          ].whereType<String>().join(' • '),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ).whenComplete(() {
+      if (mounted) context.read<TaskBloc>().add(TaskDetailsCleared());
+    });
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
               style: const TextStyle(color: AppColors.secondaryText),
             ),
-          ],
-        ),
+          ),
+          Expanded(child: Text(value)),
+        ],
       ),
     );
   }
@@ -177,60 +216,91 @@ class _TasksScreenState extends State<TasksScreen> {
             },
             icon: Icon(_searching ? Icons.close : Icons.search),
           ),
+          IconButton(
+            tooltip: 'Refresh tasks',
+            onPressed: () => context.read<TaskBloc>().add(TaskListRequested()),
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Row(
-                    children: [
-                      _buildFilterChip(TaskFilter.all, 'All'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(TaskFilter.today, 'Today'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(TaskFilter.upcoming, 'Upcoming'),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _visibleTasks.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No tasks found',
-                            style: TextStyle(color: AppColors.secondaryText),
+            child: BlocBuilder<TaskBloc, TaskState>(
+              builder: (context, state) {
+                if (state is TaskInitial || state is TaskLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state is TaskLoadFailure) {
+                  return _buildFailure(state.message);
+                }
+                if (state is! TaskLoaded) {
+                  return const SizedBox.shrink();
+                }
+
+                final tasks = _visibleTasks(state);
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      child: Row(
+                        children: [
+                          _buildFilterChip(state, TaskFilter.all, 'All'),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(state, TaskFilter.today, 'Today'),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(
+                            state,
+                            TaskFilter.upcoming,
+                            'Upcoming',
                           ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          itemCount: _visibleTasks.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final task = _visibleTasks[index];
-                            return TaskCard(
-                              task: task,
-                              onTap: () => _showTaskDetails(task),
-                              onCompletionChanged: (_) => _toggleTask(task.id),
-                            );
-                          },
+                        ],
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Tasks are assigned by your organization.',
+                          style: TextStyle(
+                            color: AppColors.secondaryText,
+                            fontSize: 12,
+                          ),
                         ),
-                ),
-              ],
+                      ),
+                    ),
+                    Expanded(
+                      child: tasks.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No tasks found',
+                                style: TextStyle(
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              itemCount: tasks.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final task = tasks[index];
+                                return TaskCard(
+                                  task: task,
+                                  onTap: () => _showTaskDetails(task),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Add task',
-        onPressed: _showAddTaskDialog,
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        child: const Icon(Icons.add),
       ),
       bottomNavigationBar: RepresentativeBottomNav(
         selectedIndex: 1,
@@ -239,16 +309,30 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
-  Widget _buildFilterChip(TaskFilter filter, String label) {
-    final selected = filter == _selectedFilter;
+  Widget _buildFailure(String message) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: () => context.read<TaskBloc>().add(TaskListRequested()),
+            child: const Text('Try again'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(TaskLoaded state, TaskFilter filter, String label) {
+    final selected = filter == state.filter;
     return ChoiceChip(
       label: Text(label),
       selected: selected,
-      onSelected: (_) {
-        setState(() {
-          _selectedFilter = filter;
-        });
-      },
+      onSelected: (_) =>
+          context.read<TaskBloc>().add(TaskFilterChanged(filter)),
       selectedColor: AppColors.lightGreen,
       labelStyle: TextStyle(
         color: selected ? AppColors.darkGreen : AppColors.secondaryText,

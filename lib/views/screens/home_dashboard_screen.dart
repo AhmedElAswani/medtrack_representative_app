@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../blocs/tasks/task_bloc.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/report_controller.dart';
-import '../../controllers/task_controller.dart';
-import '../../controllers/visit_controller.dart';
+import '../../models/task_model.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
@@ -12,18 +13,15 @@ import 'reports_history_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
 import 'tasks_screen.dart';
-import 'visit_details_screen.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({
     super.key,
     required this.user,
-    required this.taskController,
     required this.reportController,
   });
 
   final UserModel user;
-  final TaskController taskController;
   final ReportController reportController;
 
   @override
@@ -32,21 +30,24 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   final _homeController = HomeController();
-  late final VisitController _visitController = VisitController(
-    representativeName: widget.user.name,
-  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<TaskBloc>().state is TaskInitial) {
+      context.read<TaskBloc>().add(TaskListRequested());
+    }
+  }
 
   Future<void> _openTasks() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TasksScreen(
-          taskController: widget.taskController,
           reportController: widget.reportController,
           user: widget.user,
         ),
       ),
     );
-    if (mounted) setState(() {});
   }
 
   void _openReports() {
@@ -54,17 +55,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       MaterialPageRoute<void>(
         builder: (_) =>
             ReportsHistoryScreen(reportController: widget.reportController),
-      ),
-    );
-  }
-
-  void _openVisitDetails() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => VisitDetailsScreen(
-          visitController: _visitController,
-          reportController: widget.reportController,
-        ),
       ),
     );
   }
@@ -139,44 +129,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCountCard(
-                          label: 'Today’s Tasks',
-                          count: widget.taskController.todayTaskCount,
-                          icon: Icons.assignment_outlined,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCountCard(
-                          label: 'Completed',
-                          count: widget.taskController.completedTodayCount,
-                          icon: Icons.check_circle_outline,
-                          color: const Color(0xFF3B82F6),
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildTaskOverview(),
                   const SizedBox(height: 20),
                   _buildPerformanceCard(),
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Upcoming Visit',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _buildUpcomingVisitCard(),
                 ],
               ),
             ),
@@ -187,6 +142,67 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         selectedIndex: 0,
         onSelected: _selectNavigationItem,
       ),
+    );
+  }
+
+  Widget _buildTaskOverview() {
+    return BlocBuilder<TaskBloc, TaskState>(
+      builder: (context, state) {
+        final loaded = state is TaskLoaded ? state : null;
+        final loading = state is TaskInitial || state is TaskLoading;
+        final nextTask = loaded?.allTasks.isNotEmpty == true
+            ? loaded!.allTasks.first
+            : null;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _buildCountCard(
+                    label: 'Today’s Tasks',
+                    count: loaded?.todayTasks.length ?? 0,
+                    icon: Icons.assignment_outlined,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildCountCard(
+                    label: 'Upcoming',
+                    count: loaded?.upcomingTasks.length ?? 0,
+                    icon: Icons.event_available_outlined,
+                    color: const Color(0xFF3B82F6),
+                  ),
+                ),
+              ],
+            ),
+            if (loading) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            if (state is TaskLoadFailure) ...[
+              const SizedBox(height: 10),
+              Text(
+                state.message,
+                style: const TextStyle(color: AppColors.error, fontSize: 12),
+              ),
+              TextButton(
+                onPressed: () =>
+                    context.read<TaskBloc>().add(TaskListRequested()),
+                child: const Text('Retry loading tasks'),
+              ),
+            ],
+            const SizedBox(height: 22),
+            Text(
+              'Upcoming Visit',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            _buildUpcomingVisitCard(nextTask),
+          ],
+        );
+      },
     );
   }
 
@@ -245,6 +261,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           Text(
             'Your Performance',
             style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Sample data • Not from the server',
+            style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -314,11 +335,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     );
   }
 
-  Widget _buildUpcomingVisitCard() {
+  Widget _buildUpcomingVisitCard(TaskModel? task) {
     return AppCard(
       child: InkWell(
         key: const Key('upcoming-visit-card'),
-        onTap: _openVisitDetails,
+        onTap: task == null ? null : _openTasks,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -342,12 +363,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _visitController.visit.customerName,
+                      task?.customerName ?? 'No scheduled visits',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _visitController.visit.address,
+                      task?.customerAddress ?? task?.schedule ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -357,7 +378,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _visitController.visit.visitTime,
+                      task?.status ?? 'Check your task list for updates',
                       style: const TextStyle(
                         color: AppColors.darkGreen,
                         fontSize: 11,

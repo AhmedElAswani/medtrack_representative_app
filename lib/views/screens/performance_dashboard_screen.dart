@@ -28,6 +28,14 @@ class PerformanceDashboardScreen extends StatelessWidget {
                     'Overview',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Sample data • Not from the server',
+                    style: TextStyle(
+                      color: AppColors.secondaryText,
+                      fontSize: 12,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   AppCard(
                     child: Column(

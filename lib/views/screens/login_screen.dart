@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/auth/auth_bloc.dart';
 import '../../controllers/report_controller.dart';
-import '../../controllers/task_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/medtrack_logo.dart';
@@ -78,7 +77,6 @@ class _LoginScreenState extends State<LoginScreen> {
             MaterialPageRoute<void>(
               builder: (_) => HomeDashboardScreen(
                 user: state.user,
-                taskController: TaskController(),
                 reportController: ReportController(),
               ),
             ),

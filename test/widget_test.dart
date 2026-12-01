@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medtrack_representative_app/main.dart';
 import 'package:medtrack_representative_app/blocs/auth/auth_bloc.dart';
+import 'package:medtrack_representative_app/blocs/tasks/task_bloc.dart';
 import 'package:medtrack_representative_app/controllers/report_controller.dart';
-import 'package:medtrack_representative_app/controllers/task_controller.dart';
 import 'package:medtrack_representative_app/controllers/visit_controller.dart';
+import 'package:medtrack_representative_app/models/task_model.dart';
 import 'package:medtrack_representative_app/models/user_model.dart';
 import 'package:medtrack_representative_app/repositories/auth_repository.dart';
+import 'package:medtrack_representative_app/repositories/task_repository.dart';
 import 'package:medtrack_representative_app/theme/app_theme.dart';
 import 'package:medtrack_representative_app/views/screens/active_visit_screen.dart';
 import 'package:medtrack_representative_app/views/screens/forgot_password_screen.dart';
@@ -106,54 +108,55 @@ void main() {
     expect(find.text('Send Reset Link'), findsNothing);
   });
 
-  testWidgets('task filters and completion update mock data', (
+  testWidgets('task filters use assigned data and load task details', (
     WidgetTester tester,
   ) async {
-    final controller = TaskController();
     await tester.pumpWidget(
-      MaterialApp(
-        home: TasksScreen(
-          taskController: controller,
-          reportController: ReportController(),
-          user: const UserModel(
-            name: 'Ahmed Mohamed',
-            email: 'rep@example.com',
-            role: 'Sales Representative',
+      _withTaskBloc(
+        MaterialApp(
+          home: TasksScreen(
+            reportController: ReportController(),
+            user: const UserModel(
+              name: 'Ahmed Mohamed',
+              email: 'rep@example.com',
+              role: 'Sales Representative',
+            ),
           ),
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
-    expect(controller.todayTaskCount, 5);
-    expect(controller.completedTodayCount, 3);
+    expect(find.text('Visit ABC Pharma'), findsOneWidget);
     await tester.tap(find.text('Upcoming'));
     await tester.pumpAndSettle();
     expect(find.text('Visit Pharma Plus'), findsOneWidget);
     expect(find.text('Visit ABC Pharma'), findsNothing);
 
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('Visit Pharma Plus'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(controller.completedTodayCount, 4);
+    expect(find.text('Assigned products'), findsOneWidget);
+    expect(find.text('Sample Medicine'), findsOneWidget);
   });
 
   testWidgets(
     'dashboard navigation opens tasks, reports, profile, and alerts',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: HomeDashboardScreen(
-            user: const UserModel(
-              name: 'Ahmed Mohamed',
-              email: 'rep@example.com',
-              role: 'Sales Representative',
+        _withTaskBloc(
+          MaterialApp(
+            home: HomeDashboardScreen(
+              user: const UserModel(
+                name: 'Ahmed Mohamed',
+                email: 'rep@example.com',
+                role: 'Sales Representative',
+              ),
+              reportController: ReportController(),
             ),
-            taskController: TaskController(),
-            reportController: ReportController(),
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.text('Quick Actions'), findsNothing);
       await tester.ensureVisible(find.byType(BottomNavigationBar));
@@ -183,36 +186,32 @@ void main() {
     },
   );
 
-  testWidgets('add task requires a title and adds it to the task list', (
-    WidgetTester tester,
-  ) async {
-    final controller = TaskController();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TasksScreen(
-          taskController: controller,
-          reportController: ReportController(),
-          user: const UserModel(
-            name: 'Ahmed Mohamed',
-            email: 'rep@example.com',
-            role: 'Sales Representative',
+  testWidgets(
+    'assigned task list has no local creation or completion controls',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _withTaskBloc(
+          MaterialApp(
+            home: TasksScreen(
+              reportController: ReportController(),
+              user: const UserModel(
+                name: 'Ahmed Mohamed',
+                email: 'rep@example.com',
+                role: 'Sales Representative',
+              ),
+            ),
           ),
         ),
-      ),
-    );
-
-    await tester.tap(find.byTooltip('Add task'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add'));
-    await tester.pumpAndSettle();
-    expect(find.text('Task name is required'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField), 'Prepare samples');
-    await tester.tap(find.text('Add'));
-    await tester.pumpAndSettle();
-    expect(find.text('Prepare samples'), findsOneWidget);
-    expect(controller.todayTaskCount, 6);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
+      expect(
+        find.text('Tasks are assigned by your organization.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('visit workflow verifies, reports, and returns home', (
     WidgetTester tester,
@@ -220,22 +219,12 @@ void main() {
     final reportController = ReportController();
     await tester.pumpWidget(
       MaterialApp(
-        home: HomeDashboardScreen(
-          user: const UserModel(
-            name: 'Ahmed Mohamed',
-            email: 'rep@example.com',
-            role: 'Sales Representative',
-          ),
-          taskController: TaskController(),
+        home: VisitDetailsScreen(
+          visitController: VisitController(representativeName: 'Ahmed Mohamed'),
           reportController: reportController,
         ),
       ),
     );
-
-    await tester.ensureVisible(find.byKey(const Key('upcoming-visit-card')));
-    await tester.tap(find.byKey(const Key('upcoming-visit-card')));
-    await tester.pumpAndSettle();
-    expect(find.byType(VisitDetailsScreen), findsOneWidget);
 
     await tester.tap(find.text('View on Map'));
     await tester.pumpAndSettle();
@@ -284,15 +273,10 @@ void main() {
 
     await tester.tap(find.text('Back to Home'));
     await tester.pumpAndSettle();
-    expect(find.byType(HomeDashboardScreen), findsOneWidget);
-
-    await tester.tap(find.text('Reports'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReportsHistoryScreen), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.byType(VisitDetailsScreen), findsOneWidget);
   });
 
-  testWidgets('report filters and performance dashboard use mock data', (
+  testWidgets('report and performance screens label their sample data', (
     WidgetTester tester,
   ) async {
     final controller = ReportController();
@@ -300,6 +284,7 @@ void main() {
       MaterialApp(home: ReportsHistoryScreen(reportController: controller)),
     );
 
+    expect(find.text('Sample data • Not from the server'), findsOneWidget);
     expect(find.text('ABC Pharma'), findsOneWidget);
     expect(find.text('Approved'), findsWidgets);
     expect(find.text('Pending'), findsOneWidget);
@@ -312,6 +297,7 @@ void main() {
     await tester.tap(find.text('View Performance'));
     await tester.pumpAndSettle();
     expect(find.byType(PerformanceDashboardScreen), findsOneWidget);
+    expect(find.text('Sample data • Not from the server'), findsOneWidget);
     expect(find.text('92%'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('110'), findsOneWidget);
@@ -388,7 +374,6 @@ void main() {
       email: 'rep@example.com',
       role: 'Sales Representative',
     );
-    final tasks = TaskController();
     final reports = ReportController();
     final visit = VisitController(representativeName: user.name)..startVisit();
     final screens = <String, Widget>{
@@ -396,15 +381,11 @@ void main() {
       'Onboarding': const OnboardingScreen(),
       'Login': _loginScreenApp(),
       'Forgot Password': const ForgotPasswordScreen(),
-      'Home Dashboard': HomeDashboardScreen(
-        user: user,
-        taskController: tasks,
-        reportController: reports,
+      'Home Dashboard': _withTaskBloc(
+        HomeDashboardScreen(user: user, reportController: reports),
       ),
-      'Tasks': TasksScreen(
-        taskController: tasks,
-        reportController: reports,
-        user: user,
+      'Tasks': _withTaskBloc(
+        TasksScreen(reportController: reports, user: user),
       ),
       'Visit Details': VisitDetailsScreen(
         visitController: visit,
@@ -454,10 +435,89 @@ void main() {
 }
 
 Widget _loginScreenApp([AuthGateway? authGateway]) {
-  return BlocProvider<AuthBloc>(
-    create: (_) => AuthBloc(authGateway: authGateway ?? _FakeAuthGateway()),
+  return MultiBlocProvider(
+    providers: [
+      BlocProvider<AuthBloc>(
+        create: (_) => AuthBloc(authGateway: authGateway ?? _FakeAuthGateway()),
+      ),
+      BlocProvider<TaskBloc>(
+        create: (_) => TaskBloc(taskGateway: _FakeTaskGateway()),
+      ),
+    ],
     child: const MaterialApp(home: LoginScreen()),
   );
+}
+
+Widget _withTaskBloc(Widget child, {TaskGateway? taskGateway}) {
+  return BlocProvider<TaskBloc>(
+    create: (_) => TaskBloc(taskGateway: taskGateway ?? _FakeTaskGateway()),
+    child: child,
+  );
+}
+
+class _FakeTaskGateway implements TaskGateway {
+  @override
+  Future<List<TaskModel>> fetchTasks() async => _sampleTasks();
+
+  @override
+  Future<TaskModel> fetchTaskDetails(TaskModel task) async {
+    return TaskModel(
+      id: task.id,
+      apiId: task.apiId,
+      title: task.title,
+      customerName: task.customerName,
+      schedule: task.schedule,
+      scheduledDate: task.scheduledDate,
+      isToday: task.isToday,
+      status: task.status,
+      customerAddress: task.customerAddress,
+      customerPhone: task.customerPhone,
+      customerLatitude: task.customerLatitude,
+      customerLongitude: task.customerLongitude,
+      medicines: const [
+        TaskMedicine(id: 5, name: 'Sample Medicine', strength: '500 mg'),
+      ],
+    );
+  }
+}
+
+List<TaskModel> _sampleTasks() {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = DateTime(today.year, today.month, today.day + 1);
+  return [
+    TaskModel(
+      id: '42',
+      apiId: 42,
+      title: 'Visit ABC Pharma',
+      customerName: 'ABC Pharma',
+      schedule: 'Today • ${today.month}/${today.day}',
+      scheduledDate: today,
+      isToday: true,
+      status: 'Scheduled',
+      customerAddress: '1 Main Street',
+    ),
+    TaskModel(
+      id: '43',
+      apiId: 43,
+      title: 'Visit XYZ Medical',
+      customerName: 'XYZ Medical',
+      schedule: 'Today • ${today.month}/${today.day}',
+      scheduledDate: today,
+      isToday: true,
+      status: 'Scheduled',
+    ),
+    TaskModel(
+      id: '44',
+      apiId: 44,
+      title: 'Visit Pharma Plus',
+      customerName: 'Pharma Plus',
+      schedule: 'Tomorrow • ${tomorrow.month}/${tomorrow.day}',
+      scheduledDate: tomorrow,
+      isToday: false,
+      status: 'Scheduled',
+    ),
+  ];
 }
 
 class _FakeAuthGateway implements AuthGateway {
