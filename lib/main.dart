@@ -3,10 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'blocs/auth/auth_bloc.dart';
 import 'blocs/tasks/task_bloc.dart';
+import 'blocs/visits/visit_bloc.dart';
 import 'core/network/api_client.dart';
+import 'core/network/idempotency_storage.dart';
 import 'core/network/token_storage.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/task_repository.dart';
+import 'repositories/visit_repository.dart';
+import 'services/location_service.dart';
 import 'theme/app_theme.dart';
 import 'views/screens/splash_screen.dart';
 
@@ -36,6 +40,18 @@ class MedTrackApp extends StatelessWidget {
           create: (context) =>
               TaskRepository(apiClient: context.read<ApiClient>()),
         ),
+        RepositoryProvider<IdempotencyStorage>(
+          create: (_) => IdempotencyStorage(),
+        ),
+        RepositoryProvider<VisitRepository>(
+          create: (context) => VisitRepository(
+            apiClient: context.read<ApiClient>(),
+            idempotencyStorage: context.read<IdempotencyStorage>(),
+          ),
+        ),
+        RepositoryProvider<LocationGateway>(
+          create: (_) => GeolocatorLocationService(),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -46,6 +62,12 @@ class MedTrackApp extends StatelessWidget {
           BlocProvider<TaskBloc>(
             create: (context) =>
                 TaskBloc(taskGateway: context.read<TaskRepository>()),
+          ),
+          BlocProvider<VisitBloc>(
+            create: (context) => VisitBloc(
+              visitGateway: context.read<VisitRepository>(),
+              locationGateway: context.read<LocationGateway>(),
+            )..add(ActiveVisitRequested()),
           ),
         ],
         child: MaterialApp(

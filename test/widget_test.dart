@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medtrack_representative_app/main.dart';
 import 'package:medtrack_representative_app/blocs/auth/auth_bloc.dart';
 import 'package:medtrack_representative_app/blocs/tasks/task_bloc.dart';
+import 'package:medtrack_representative_app/blocs/visits/visit_bloc.dart';
 import 'package:medtrack_representative_app/controllers/report_controller.dart';
-import 'package:medtrack_representative_app/controllers/visit_controller.dart';
 import 'package:medtrack_representative_app/models/task_model.dart';
 import 'package:medtrack_representative_app/models/user_model.dart';
+import 'package:medtrack_representative_app/models/visit_model.dart';
 import 'package:medtrack_representative_app/repositories/auth_repository.dart';
 import 'package:medtrack_representative_app/repositories/task_repository.dart';
+import 'package:medtrack_representative_app/repositories/visit_repository.dart';
+import 'package:medtrack_representative_app/services/location_service.dart';
 import 'package:medtrack_representative_app/theme/app_theme.dart';
 import 'package:medtrack_representative_app/views/screens/active_visit_screen.dart';
 import 'package:medtrack_representative_app/views/screens/forgot_password_screen.dart';
@@ -112,7 +115,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      _withTaskBloc(
+      _withAppBlocs(
         MaterialApp(
           home: TasksScreen(
             reportController: ReportController(),
@@ -143,7 +146,7 @@ void main() {
     'dashboard navigation opens tasks, reports, profile, and alerts',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        _withTaskBloc(
+        _withAppBlocs(
           MaterialApp(
             home: HomeDashboardScreen(
               user: const UserModel(
@@ -190,7 +193,7 @@ void main() {
     'assigned task list has no local creation or completion controls',
     (WidgetTester tester) async {
       await tester.pumpWidget(
-        _withTaskBloc(
+        _withAppBlocs(
           MaterialApp(
             home: TasksScreen(
               reportController: ReportController(),
@@ -216,20 +219,35 @@ void main() {
   testWidgets('visit workflow verifies, reports, and returns home', (
     WidgetTester tester,
   ) async {
-    final reportController = ReportController();
+    final visitGateway = _FakeVisitGateway();
     await tester.pumpWidget(
-      MaterialApp(
-        home: VisitDetailsScreen(
-          visitController: VisitController(representativeName: 'Ahmed Mohamed'),
-          reportController: reportController,
+      _withAppBlocs(
+        MaterialApp(
+          home: HomeDashboardScreen(
+            user: const UserModel(
+              name: 'Ahmed Mohamed',
+              email: 'rep@example.com',
+              role: 'Sales Representative',
+            ),
+            reportController: ReportController(),
+          ),
         ),
+        visitGateway: visitGateway,
       ),
     );
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('View on Map'));
+    await tester.ensureVisible(find.byKey(const Key('upcoming-visit-card')));
+    await tester.tap(find.byKey(const Key('upcoming-visit-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Visit ABC Pharma'));
+    await tester.pumpAndSettle();
+    expect(find.byType(VisitDetailsScreen), findsOneWidget);
+
+    await tester.tap(find.text('Verify Location'));
     await tester.pumpAndSettle();
     expect(find.byType(GPSVerificationScreen), findsOneWidget);
-    expect(find.text('Location Verified'), findsOneWidget);
+    expect(find.text('Location verified with device GPS'), findsOneWidget);
 
     await tester.tap(find.text('Start Visit'));
     await tester.pumpAndSettle();
@@ -259,21 +277,66 @@ void main() {
     await tester.ensureVisible(find.text('Submit Report'));
     await tester.tap(find.text('Submit Report'));
     await tester.pumpAndSettle();
-    expect(find.text('Select at least one product'), findsOneWidget);
-    expect(find.text('Select a feedback rating'), findsOneWidget);
+    expect(
+      find.text('Select at least one product for the report summary.'),
+      findsOneWidget,
+    );
 
-    await tester.ensureVisible(find.text('Pain Relief'));
-    await tester.tap(find.text('Pain Relief'));
-    await tester.ensureVisible(find.byTooltip('Rate 4 stars'));
+    await tester.ensureVisible(find.text('Sample Medicine'));
+    await tester.tap(find.text('Sample Medicine'));
     await tester.tap(find.byTooltip('Rate 4 stars'));
     await tester.ensureVisible(find.text('Submit Report'));
     await tester.tap(find.text('Submit Report'));
     await tester.pumpAndSettle();
     expect(find.byType(VisitCompletedScreen), findsOneWidget);
+    expect(find.text('Report status: PendingReview'), findsOneWidget);
+    expect(
+      visitGateway.submittedSummary,
+      'Products discussed: Sample Medicine',
+    );
 
     await tester.tap(find.text('Back to Home'));
     await tester.pumpAndSettle();
-    expect(find.byType(VisitDetailsScreen), findsOneWidget);
+    expect(find.byType(HomeDashboardScreen), findsOneWidget);
+  });
+
+  testWidgets('abandon requires a reason and submits it', (
+    WidgetTester tester,
+  ) async {
+    final visit = _sampleVisit();
+    final gateway = _FakeVisitGateway(activeVisit: visit);
+    await tester.pumpWidget(
+      _withAppBlocs(
+        MaterialApp(home: ActiveVisitScreen(visit: visit)),
+        visitGateway: gateway,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abandon Visit'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Abandon Visit'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A reason is required'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField),
+      'Client was unavailable',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Abandon Visit'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(gateway.abandonedReason, 'Client was unavailable');
+    expect(find.byType(ActiveVisitScreen), findsOneWidget);
   });
 
   testWidgets('report and performance screens label their sample data', (
@@ -375,35 +438,36 @@ void main() {
       role: 'Sales Representative',
     );
     final reports = ReportController();
-    final visit = VisitController(representativeName: user.name)..startVisit();
+    final visit = _sampleVisit();
     final screens = <String, Widget>{
       'Splash': const SplashScreen(),
       'Onboarding': const OnboardingScreen(),
       'Login': _loginScreenApp(),
       'Forgot Password': const ForgotPasswordScreen(),
-      'Home Dashboard': _withTaskBloc(
+      'Home Dashboard': _withAppBlocs(
         HomeDashboardScreen(user: user, reportController: reports),
       ),
-      'Tasks': _withTaskBloc(
+      'Tasks': _withAppBlocs(
         TasksScreen(reportController: reports, user: user),
       ),
-      'Visit Details': VisitDetailsScreen(
-        visitController: visit,
-        reportController: reports,
+      'Visit Details': _withAppBlocs(
+        VisitDetailsScreen(task: _sampleTasks().first),
       ),
-      'GPS Verification': GPSVerificationScreen(
-        visitController: visit,
-        reportController: reports,
+      'GPS Verification': _withAppBlocs(
+        GPSVerificationScreen(task: _sampleTaskDetails()),
       ),
-      'Active Visit': ActiveVisitScreen(
-        visitController: visit,
-        reportController: reports,
+      'Active Visit': _withAppBlocs(
+        ActiveVisitScreen(visit: visit),
+        visitGateway: _FakeVisitGateway(activeVisit: visit),
       ),
-      'Visit Report': VisitReportScreen(
-        visitController: visit,
-        reportController: reports,
+      'Visit Report': _withAppBlocs(
+        VisitReportScreen(visit: visit),
+        visitGateway: _FakeVisitGateway(activeVisit: visit),
       ),
-      'Visit Completed': VisitCompletedScreen(visitController: visit),
+      'Visit Completed': VisitCompletedScreen(
+        visit: visit,
+        receipt: _sampleReceipt(visit.visitId),
+      ),
       'Reports History': ReportsHistoryScreen(reportController: reports),
       'Performance Dashboard': PerformanceDashboardScreen(
         reportController: reports,
@@ -443,14 +507,34 @@ Widget _loginScreenApp([AuthGateway? authGateway]) {
       BlocProvider<TaskBloc>(
         create: (_) => TaskBloc(taskGateway: _FakeTaskGateway()),
       ),
+      BlocProvider<VisitBloc>(
+        create: (_) => VisitBloc(
+          visitGateway: _FakeVisitGateway(),
+          locationGateway: _FakeLocationGateway(),
+        )..add(ActiveVisitRequested()),
+      ),
     ],
     child: const MaterialApp(home: LoginScreen()),
   );
 }
 
-Widget _withTaskBloc(Widget child, {TaskGateway? taskGateway}) {
-  return BlocProvider<TaskBloc>(
-    create: (_) => TaskBloc(taskGateway: taskGateway ?? _FakeTaskGateway()),
+Widget _withAppBlocs(
+  Widget child, {
+  TaskGateway? taskGateway,
+  VisitGateway? visitGateway,
+}) {
+  return MultiBlocProvider(
+    providers: [
+      BlocProvider<TaskBloc>(
+        create: (_) => TaskBloc(taskGateway: taskGateway ?? _FakeTaskGateway()),
+      ),
+      BlocProvider<VisitBloc>(
+        create: (_) => VisitBloc(
+          visitGateway: visitGateway ?? _FakeVisitGateway(),
+          locationGateway: _FakeLocationGateway(),
+        )..add(ActiveVisitRequested()),
+      ),
+    ],
     child: child,
   );
 }
@@ -472,8 +556,8 @@ class _FakeTaskGateway implements TaskGateway {
       status: task.status,
       customerAddress: task.customerAddress,
       customerPhone: task.customerPhone,
-      customerLatitude: task.customerLatitude,
-      customerLongitude: task.customerLongitude,
+      customerLatitude: 30.0444,
+      customerLongitude: 31.2357,
       medicines: const [
         TaskMedicine(id: 5, name: 'Sample Medicine', strength: '500 mg'),
       ],
@@ -518,6 +602,102 @@ List<TaskModel> _sampleTasks() {
       status: 'Scheduled',
     ),
   ];
+}
+
+TaskModel _sampleTaskDetails() {
+  final task = _sampleTasks().first;
+  return TaskModel(
+    id: task.id,
+    apiId: task.apiId,
+    title: task.title,
+    customerName: task.customerName,
+    schedule: task.schedule,
+    scheduledDate: task.scheduledDate,
+    isToday: task.isToday,
+    status: task.status,
+    customerAddress: task.customerAddress,
+    customerLatitude: 30.0444,
+    customerLongitude: 31.2357,
+    medicines: const [
+      TaskMedicine(id: 5, name: 'Sample Medicine', strength: '500 mg'),
+    ],
+  );
+}
+
+VisitModel _sampleVisit([TaskModel? task]) {
+  final visitTask = task ?? _sampleTaskDetails();
+  return VisitModel(
+    visitId: 90,
+    taskId: visitTask.apiId!,
+    status: 'InProgress',
+    startedAtUtc: DateTime.now().toUtc(),
+    scheduledDate: visitTask.scheduledDate,
+    checkInLatitude: 30.0444,
+    checkInLongitude: 31.2357,
+    checkInAccuracyMeters: 12.5,
+    customerName: visitTask.customerName,
+    customerAddress: visitTask.customerAddress,
+    customerPhone: visitTask.customerPhone,
+    customerLatitude: visitTask.customerLatitude,
+    customerLongitude: visitTask.customerLongitude,
+    medicines: visitTask.medicines,
+  );
+}
+
+ReportReceipt _sampleReceipt(int visitId) {
+  return ReportReceipt(
+    reportId: 123,
+    visitId: visitId,
+    status: 'PendingReview',
+    submittedAtUtc: DateTime.now().toUtc(),
+  );
+}
+
+class _FakeLocationGateway implements LocationGateway {
+  @override
+  Future<DeviceLocation> currentLocation() async {
+    return const DeviceLocation(
+      latitude: 30.0444,
+      longitude: 31.2357,
+      accuracyMeters: 12.5,
+    );
+  }
+}
+
+class _FakeVisitGateway implements VisitGateway {
+  _FakeVisitGateway({this.activeVisit});
+
+  final VisitModel? activeVisit;
+  String? submittedSummary;
+  String? submittedNotes;
+  String? submittedNextStep;
+  String? abandonedReason;
+
+  @override
+  Future<VisitModel?> fetchActiveVisit() async => activeVisit;
+
+  @override
+  Future<VisitModel> startVisit(TaskModel task, DeviceLocation location) async {
+    return _sampleVisit(task);
+  }
+
+  @override
+  Future<void> abandonVisit(int visitId, String reason) async {
+    abandonedReason = reason;
+  }
+
+  @override
+  Future<ReportReceipt> submitReport({
+    required int visitId,
+    required String summary,
+    required String? notes,
+    required String? nextStep,
+  }) async {
+    submittedSummary = summary;
+    submittedNotes = notes;
+    submittedNextStep = nextStep;
+    return _sampleReceipt(visitId);
+  }
 }
 
 class _FakeAuthGateway implements AuthGateway {

@@ -10,6 +10,7 @@ import '../widgets/representative_bottom_nav.dart';
 import '../widgets/task_card.dart';
 import 'profile_screen.dart';
 import 'reports_history_screen.dart';
+import 'visit_details_screen.dart';
 
 class TasksScreen extends StatefulWidget {
   const TasksScreen({
@@ -51,117 +52,8 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   void _showTaskDetails(TaskModel task) {
-    context.read<TaskBloc>().add(TaskDetailsRequested(task));
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => BlocBuilder<TaskBloc, TaskState>(
-        builder: (context, state) {
-          if (state is! TaskLoaded) {
-            return const SizedBox(
-              height: 180,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (state.detailsLoading) {
-            return const SizedBox(
-              height: 180,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (state.detailsError != null) {
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(state.detailsError!, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => context.read<TaskBloc>().add(
-                      TaskDetailsRequested(task),
-                    ),
-                    child: const Text('Try again'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final details = state.selectedDetails;
-          if (details == null) {
-            return const SizedBox(
-              height: 180,
-              child: Center(child: Text('Task details are unavailable.')),
-            );
-          }
-
-          return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    details.title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 16),
-                  _detailRow('Customer', details.customerName),
-                  _detailRow('Scheduled', details.schedule),
-                  _detailRow('Status', details.status),
-                  if (details.customerAddress != null)
-                    _detailRow('Address', details.customerAddress!),
-                  if (details.customerPhone != null)
-                    _detailRow('Phone', details.customerPhone!),
-                  if (details.medicines.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Assigned products',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    ...details.medicines.map(
-                      (medicine) => ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(medicine.name),
-                        subtitle: Text(
-                          [
-                            medicine.strength,
-                            medicine.dosageForm,
-                          ].whereType<String>().join(' • '),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    ).whenComplete(() {
-      if (mounted) context.read<TaskBloc>().add(TaskDetailsCleared());
-    });
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 92,
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.secondaryText),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => VisitDetailsScreen(task: task)),
     );
   }
 

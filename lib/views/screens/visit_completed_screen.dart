@@ -1,13 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../controllers/visit_controller.dart';
+import '../../models/visit_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/primary_button.dart';
 
 class VisitCompletedScreen extends StatelessWidget {
-  const VisitCompletedScreen({super.key, required this.visitController});
+  const VisitCompletedScreen({
+    super.key,
+    required this.visit,
+    required this.receipt,
+  });
 
-  final VisitController visitController;
+  final VisitModel visit;
+  final ReportReceipt? receipt;
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +48,20 @@ class VisitCompletedScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Great job, ${visitController.visit.representativeName}!',
+                    'The report for ${visit.customerName} was submitted for review.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.secondaryText),
                   ),
+                  if (receipt != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Report status: ${receipt!.status}',
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 32),
                   PrimaryButton(
                     label: 'Back to Home',

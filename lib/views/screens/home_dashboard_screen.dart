@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/tasks/task_bloc.dart';
+import '../../blocs/visits/visit_bloc.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/report_controller.dart';
 import '../../models/task_model.dart';
 import '../../models/user_model.dart';
+import '../../models/visit_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/representative_bottom_nav.dart';
+import 'active_visit_screen.dart';
 import 'reports_history_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
@@ -129,6 +132,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _buildActiveVisitNotice(),
+                  const SizedBox(height: 12),
                   _buildTaskOverview(),
                   const SizedBox(height: 20),
                   _buildPerformanceCard(),
@@ -141,6 +146,71 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       bottomNavigationBar: RepresentativeBottomNav(
         selectedIndex: 0,
         onSelected: _selectNavigationItem,
+      ),
+    );
+  }
+
+  Widget _buildActiveVisitNotice() {
+    return BlocBuilder<VisitBloc, VisitState>(
+      builder: (context, state) {
+        final visit = state.activeVisit;
+        if (state.operation == VisitOperation.loadingActive) {
+          return const LinearProgressIndicator();
+        }
+        if (state.operation == VisitOperation.failure &&
+            state.error != null &&
+            visit == null) {
+          return Row(
+            children: [
+              Expanded(
+                child: Text(
+                  state.error!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 12),
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    context.read<VisitBloc>().add(ActiveVisitRequested()),
+                child: const Text('Retry'),
+              ),
+            ],
+          );
+        }
+        if (visit == null) return const SizedBox.shrink();
+        return _buildActiveVisitCard(visit);
+      },
+    );
+  }
+
+  Widget _buildActiveVisitCard(VisitModel visit) {
+    return AppCard(
+      child: Row(
+        children: [
+          const Icon(Icons.play_circle_outline, color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Active visit',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(visit.customerName),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ActiveVisitScreen(visit: visit),
+                ),
+              );
+            },
+            child: const Text('Resume'),
+          ),
+        ],
       ),
     );
   }
