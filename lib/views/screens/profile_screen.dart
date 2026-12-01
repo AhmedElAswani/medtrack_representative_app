@@ -31,7 +31,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 14),
             _buildDetail('Email address', user.email),
             const SizedBox(height: 14),
-            _buildDetail('Role', user.role),
+            _buildDetail('Role', user.displayRole),
           ],
         ),
         actions: [
@@ -96,7 +96,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        user.role,
+                        user.displayRole,
                         style: const TextStyle(color: AppColors.secondaryText),
                       ),
                     ],

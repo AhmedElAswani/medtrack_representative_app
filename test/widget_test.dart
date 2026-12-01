@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medtrack_representative_app/main.dart';
+import 'package:medtrack_representative_app/blocs/auth/auth_bloc.dart';
 import 'package:medtrack_representative_app/controllers/report_controller.dart';
 import 'package:medtrack_representative_app/controllers/task_controller.dart';
 import 'package:medtrack_representative_app/controllers/visit_controller.dart';
 import 'package:medtrack_representative_app/models/user_model.dart';
+import 'package:medtrack_representative_app/repositories/auth_repository.dart';
 import 'package:medtrack_representative_app/theme/app_theme.dart';
 import 'package:medtrack_representative_app/views/screens/active_visit_screen.dart';
 import 'package:medtrack_representative_app/views/screens/forgot_password_screen.dart';
@@ -44,7 +47,7 @@ void main() {
   testWidgets('login validates required and malformed email values', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(_loginScreenApp());
 
     await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
@@ -61,7 +64,7 @@ void main() {
   testWidgets('login opens dashboard with valid form values', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.pumpWidget(_loginScreenApp());
     await tester.enterText(find.byType(TextFormField).first, 'rep@example.com');
     await tester.enterText(find.byType(TextFormField).last, 'password');
     await tester.tap(find.text('Login'));
@@ -72,19 +75,35 @@ void main() {
     expect(find.text('Today’s Tasks'), findsOneWidget);
   });
 
-  testWidgets('forgot password validates email and confirms local reset', (
+  testWidgets('login displays backend authentication errors', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _loginScreenApp(
+        _FakeAuthGateway(
+          error: const AuthException('Invalid email or password.'),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'rep@example.com');
+    await tester.enterText(find.byType(TextFormField).last, 'wrong-password');
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid email or password.'), findsOneWidget);
+  });
+
+  testWidgets('forgot password clearly reports the unavailable backend flow', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: ForgotPasswordScreen()));
 
-    await tester.tap(find.text('Send Reset Link'));
-    await tester.pumpAndSettle();
-    expect(find.text('Email address is required'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextFormField), 'rep@example.com');
-    await tester.tap(find.text('Send Reset Link'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reset link sent. Check your email.'), findsOneWidget);
+    expect(
+      find.text(
+        'Password reset is not available in this app. Contact your manager for help.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Send Reset Link'), findsNothing);
   });
 
   testWidgets('task filters and completion update mock data', (
@@ -375,7 +394,7 @@ void main() {
     final screens = <String, Widget>{
       'Splash': const SplashScreen(),
       'Onboarding': const OnboardingScreen(),
-      'Login': const LoginScreen(),
+      'Login': _loginScreenApp(),
       'Forgot Password': const ForgotPasswordScreen(),
       'Home Dashboard': HomeDashboardScreen(
         user: user,
@@ -432,4 +451,33 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
+}
+
+Widget _loginScreenApp([AuthGateway? authGateway]) {
+  return BlocProvider<AuthBloc>(
+    create: (_) => AuthBloc(authGateway: authGateway ?? _FakeAuthGateway()),
+    child: const MaterialApp(home: LoginScreen()),
+  );
+}
+
+class _FakeAuthGateway implements AuthGateway {
+  _FakeAuthGateway({this.error});
+
+  final AuthException? error;
+
+  @override
+  Future<UserModel> login({
+    required String email,
+    required String password,
+  }) async {
+    if (error != null) throw error!;
+    return UserModel(
+      name: 'Ahmed Mohamed',
+      email: email,
+      role: 'Sales Representative',
+    );
+  }
+
+  @override
+  Future<void> logout() async {}
 }

@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'blocs/auth/auth_bloc.dart';
+import 'core/network/api_client.dart';
+import 'core/network/token_storage.dart';
+import 'repositories/auth_repository.dart';
 import 'theme/app_theme.dart';
 import 'views/screens/splash_screen.dart';
 
@@ -12,11 +17,30 @@ class MedTrackApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MedTrack Representative App',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const SplashScreen(),
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<TokenStorage>(create: (_) => TokenStorage()),
+        RepositoryProvider<ApiClient>(
+          create: (context) =>
+              ApiClient(tokenStorage: context.read<TokenStorage>()),
+        ),
+        RepositoryProvider<AuthRepository>(
+          create: (context) => AuthRepository(
+            apiClient: context.read<ApiClient>(),
+            tokenStorage: context.read<TokenStorage>(),
+          ),
+        ),
+      ],
+      child: BlocProvider<AuthBloc>(
+        create: (context) =>
+            AuthBloc(authGateway: context.read<AuthRepository>()),
+        child: MaterialApp(
+          title: 'MedTrack Representative App',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          home: const SplashScreen(),
+        ),
+      ),
     );
   }
 }
