@@ -3,17 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _notificationsEnabled = true;
-  bool _locationServicesEnabled = true;
-  void _showAbout() {
+  void _showAbout(BuildContext context) {
     showAboutDialog(
       context: context,
       applicationName: 'MedTrack Representative',
@@ -42,22 +35,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: AppColors.primary,
                         ),
                         title: const Text('Notifications'),
-                        value: _notificationsEnabled,
+                        subtitle: const Text(
+                          'Notifications are not available in the Representative API.',
+                        ),
+                        value: false,
                         activeThumbColor: AppColors.primary,
-                        onChanged: (value) =>
-                            setState(() => _notificationsEnabled = value),
+                        onChanged: null,
                       ),
                       const Divider(height: 1),
-                      SwitchListTile(
-                        secondary: const Icon(
+                      ListTile(
+                        leading: const Icon(
                           Icons.location_on_outlined,
                           color: AppColors.primary,
                         ),
                         title: const Text('Location Services'),
-                        value: _locationServicesEnabled,
-                        activeThumbColor: AppColors.primary,
-                        onChanged: (value) =>
-                            setState(() => _locationServicesEnabled = value),
+                        subtitle: const Text(
+                          'Permission is requested when starting a visit.',
+                        ),
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
@@ -93,7 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         title: const Text('About App'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: _showAbout,
+                        onTap: () => _showAbout(context),
                       ),
                     ],
                   ),

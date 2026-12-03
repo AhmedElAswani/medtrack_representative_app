@@ -340,7 +340,7 @@ void main() {
     expect(find.byType(ActiveVisitScreen), findsOneWidget);
   });
 
-  testWidgets('report and performance screens label their sample data', (
+  testWidgets('report and performance screens show unavailable states', (
     WidgetTester tester,
   ) async {
     final controller = ReportController();
@@ -348,35 +348,36 @@ void main() {
       MaterialApp(home: ReportsHistoryScreen(reportController: controller)),
     );
 
-    expect(find.text('Sample data • Not from the server'), findsOneWidget);
-    expect(find.text('ABC Pharma'), findsOneWidget);
-    expect(find.text('Approved'), findsWidgets);
-    expect(find.text('Pending'), findsOneWidget);
-
-    await tester.tap(find.text('This Month'));
-    await tester.pumpAndSettle();
-    expect(find.text('XYZ Medical'), findsOneWidget);
-    expect(find.text('Health Plus'), findsNothing);
+    expect(
+      find.text(
+        'Report history and performance data are not available in the Representative API.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('View Performance'));
     await tester.pumpAndSettle();
     expect(find.byType(PerformanceDashboardScreen), findsOneWidget);
-    expect(find.text('Sample data • Not from the server'), findsOneWidget);
-    expect(find.text('92%'), findsOneWidget);
-    expect(find.text('120'), findsOneWidget);
-    expect(find.text('110'), findsOneWidget);
+    expect(
+      find.text(
+        'Report history and performance data are not available in the Representative API.',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('notifications can be marked read', (WidgetTester tester) async {
+  testWidgets('notifications screen reports unavailable API support', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
 
-    expect(find.text('Upcoming visit'), findsOneWidget);
-    await tester.tap(find.text('Mark all read'));
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.circle), findsNothing);
+    expect(
+      find.text('Notifications are not available in the Representative API.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('profile opens settings and settings switches work', (
+  testWidgets('profile opens settings and unsupported options are disabled', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -418,16 +419,11 @@ void main() {
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('About App'), findsOneWidget);
 
-    final firstSwitch = tester.widget<SwitchListTile>(
-      find.byType(SwitchListTile).first,
+    final notificationsSwitch = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Notifications'),
     );
-    expect(firstSwitch.value, isTrue);
-    await tester.tap(find.byType(SwitchListTile).first);
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
-      isFalse,
-    );
+    expect(notificationsSwitch.value, isFalse);
+    expect(notificationsSwitch.onChanged, isNull);
   });
 
   testWidgets('all screens fit a 390 by 844 mobile viewport', (
@@ -491,7 +487,7 @@ void main() {
         isNull,
         reason:
             '${screen.key} should not overflow at 390 by 844: '
-            '${layoutException?.toStringDeep()}',
+            '${layoutException?.toString()}',
       );
     }
     tester.view.resetPhysicalSize();

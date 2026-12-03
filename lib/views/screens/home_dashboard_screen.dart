@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/tasks/task_bloc.dart';
 import '../../blocs/visits/visit_bloc.dart';
-import '../../controllers/home_controller.dart';
 import '../../controllers/report_controller.dart';
 import '../../models/task_model.dart';
 import '../../models/user_model.dart';
@@ -32,8 +31,6 @@ class HomeDashboardScreen extends StatefulWidget {
 }
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
-  final _homeController = HomeController();
-
   @override
   void initState() {
     super.initState();
@@ -232,7 +229,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 Expanded(
                   child: _buildCountCard(
                     label: 'Today’s Tasks',
-                    count: loaded?.todayTasks.length ?? 0,
+                    count: loaded == null ? '—' : '${loaded.todayTasks.length}',
                     icon: Icons.assignment_outlined,
                     color: AppColors.primary,
                   ),
@@ -241,7 +238,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 Expanded(
                   child: _buildCountCard(
                     label: 'Upcoming',
-                    count: loaded?.upcomingTasks.length ?? 0,
+                    count: loaded == null
+                        ? '—'
+                        : '${loaded.upcomingTasks.length}',
                     icon: Icons.event_available_outlined,
                     color: const Color(0xFF3B82F6),
                   ),
@@ -269,7 +268,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               'Upcoming Visit',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            _buildUpcomingVisitCard(nextTask),
+            _buildUpcomingVisitCard(
+              nextTask,
+              isLoading: loading,
+              hasError: state is TaskLoadFailure,
+            ),
           ],
         );
       },
@@ -278,7 +281,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
   Widget _buildCountCard({
     required String label,
-    required int count,
+    required String count,
     required IconData icon,
     required Color color,
   }) {
@@ -301,7 +304,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$count',
+                  count,
                   style: Theme.of(context).textTheme.titleLarge
                       ?.copyWith(fontSize: 20),
                 ),
@@ -323,7 +326,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   Widget _buildPerformanceCard() {
-    final percent = _homeController.performancePercent;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,78 +336,35 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Sample data • Not from the server',
-            style: TextStyle(color: AppColors.secondaryText, fontSize: 11),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'This Month',
+            'Performance metrics are not available in the Representative API.',
             style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$percent%',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontSize: 30),
-                    ),
-                    const Text(
-                      'Success Rate',
-                      style: TextStyle(color: AppColors.secondaryText),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 76,
-                height: 76,
-                child: CircularProgressIndicator(
-                  value: percent / 100,
-                  strokeWidth: 8,
-                  backgroundColor: AppColors.lightGreen,
-                  color: AppColors.secondary,
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildVisitCount(
-                '${_homeController.monthlyVisits}',
-                'Total Visits',
-              ),
-              _buildVisitCount(
-                '${_homeController.completedVisits}',
-                'Completed',
-              ),
-            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildVisitCount(String value, String label) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.secondaryText, fontSize: 11),
-        ),
-      ],
-    );
-  }
+  Widget _buildUpcomingVisitCard(
+    TaskModel? task, {
+    required bool isLoading,
+    required bool hasError,
+  }) {
+    final title =
+        task?.customerName ??
+        (isLoading
+            ? 'Loading assigned visits'
+            : hasError
+            ? 'Visit information unavailable'
+            : 'No scheduled visits');
+    final subtitle =
+        task?.customerAddress ??
+        task?.schedule ??
+        (isLoading
+            ? 'Please wait while tasks are loaded.'
+            : hasError
+            ? 'Retry loading tasks to check again.'
+            : 'Check your task list for updates');
 
-  Widget _buildUpcomingVisitCard(TaskModel? task) {
     return AppCard(
       child: InkWell(
         key: const Key('upcoming-visit-card'),
@@ -433,12 +392,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      task?.customerName ?? 'No scheduled visits',
+                      title,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      task?.customerAddress ?? task?.schedule ?? '',
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -448,7 +407,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      task?.status ?? 'Check your task list for updates',
+                      task?.status ?? (hasError ? 'Unavailable' : ''),
                       style: const TextStyle(
                         color: AppColors.darkGreen,
                         fontSize: 11,
