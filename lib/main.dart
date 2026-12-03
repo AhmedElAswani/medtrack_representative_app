@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 
 import 'blocs/auth/auth_bloc.dart';
 import 'blocs/tasks/task_bloc.dart';
 import 'blocs/visits/visit_bloc.dart';
+import 'controllers/report_controller.dart';
 import 'core/network/api_client.dart';
 import 'core/network/idempotency_storage.dart';
 import 'core/network/token_storage.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/representative_insights_repository.dart';
 import 'repositories/task_repository.dart';
 import 'repositories/visit_repository.dart';
 import 'services/location_service.dart';
@@ -56,38 +59,47 @@ class MedTrackApp extends StatelessWidget {
           create: (_) => GeolocatorLocationService(),
         ),
       ],
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthBloc>(
-            create: (context) =>
-                AuthBloc(authGateway: context.read<AuthRepository>()),
+      child: ChangeNotifierProvider<ReportController>(
+        create: (context) => ReportController(
+          repository: RepresentativeInsightsRepository(
+            apiClient: context.read<ApiClient>(),
           ),
-          BlocProvider<TaskBloc>(
-            create: (context) =>
-                TaskBloc(taskGateway: context.read<TaskRepository>()),
-          ),
-          BlocProvider<VisitBloc>(
-            create: (context) => VisitBloc(
-              visitGateway: context.read<VisitRepository>(),
-              locationGateway: context.read<LocationGateway>(),
-            )..add(ActiveVisitRequested()),
-          ),
-        ],
-        child: BlocListener<AuthBloc, AuthState>(
-          listenWhen: (previous, current) =>
-              current is AuthSessionExpired && previous is! AuthSessionExpired,
-          listener: (context, state) {
-            _navigatorKey.currentState?.pushAndRemoveUntil(
-              MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-              (route) => false,
-            );
-          },
-          child: MaterialApp(
-            navigatorKey: _navigatorKey,
-            title: 'MedTrack Representative App',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            home: const SplashScreen(),
+        ),
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider<AuthBloc>(
+              create: (context) =>
+                  AuthBloc(authGateway: context.read<AuthRepository>()),
+            ),
+            BlocProvider<TaskBloc>(
+              create: (context) =>
+                  TaskBloc(taskGateway: context.read<TaskRepository>()),
+            ),
+            BlocProvider<VisitBloc>(
+              create: (context) => VisitBloc(
+                visitGateway: context.read<VisitRepository>(),
+                locationGateway: context.read<LocationGateway>(),
+              )..add(ActiveVisitRequested()),
+            ),
+          ],
+          child: BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                current is AuthSessionExpired &&
+                previous is! AuthSessionExpired,
+            listener: (context, state) {
+              context.read<ReportController>().clear();
+              _navigatorKey.currentState?.pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            },
+            child: MaterialApp(
+              navigatorKey: _navigatorKey,
+              title: 'MedTrack Representative App',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              home: const SplashScreen(),
+            ),
           ),
         ),
       ),

@@ -62,6 +62,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _logout(BuildContext context) {
+    reportController.clear();
     context.read<AuthBloc>().add(LogoutRequested());
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),

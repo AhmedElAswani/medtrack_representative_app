@@ -37,6 +37,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     if (context.read<TaskBloc>().state is TaskInitial) {
       context.read<TaskBloc>().add(TaskListRequested());
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.reportController.loadPerformance();
+    });
   }
 
   Future<void> _openTasks() async {
@@ -326,21 +329,84 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   }
 
   Widget _buildPerformanceCard() {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Your Performance',
-            style: Theme.of(context).textTheme.titleMedium,
+    return AnimatedBuilder(
+      animation: widget.reportController,
+      builder: (context, _) {
+        final controller = widget.reportController;
+        final metrics = controller.performance;
+        return AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your Performance',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              if (controller.performanceLoading && metrics == null)
+                const LinearProgressIndicator()
+              else if (controller.performanceError != null && metrics == null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      controller.performanceError!,
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 12,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: controller.loadPerformance,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                )
+              else if (metrics != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (controller.performanceError != null)
+                      Text(
+                        controller.performanceError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    Wrap(
+                      spacing: 20,
+                      runSpacing: 8,
+                      children: [
+                        _PerformanceValue(
+                          label: 'Visits',
+                          value: '${metrics.totalVisits}',
+                        ),
+                        _PerformanceValue(
+                          label: 'On time',
+                          value: '${metrics.onTimeRate.toStringAsFixed(1)}%',
+                        ),
+                        _PerformanceValue(
+                          label: 'Rating',
+                          value:
+                              '${metrics.averageRating.toStringAsFixed(1)} / 5',
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              else
+                const Text(
+                  'Performance data is not available.',
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: 12,
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Performance metrics are not available in the Representative API.',
-            style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -424,4 +490,23 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       ),
     );
   }
+}
+
+class _PerformanceValue extends StatelessWidget {
+  const _PerformanceValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+      Text(
+        label,
+        style: const TextStyle(color: AppColors.secondaryText, fontSize: 11),
+      ),
+    ],
+  );
 }

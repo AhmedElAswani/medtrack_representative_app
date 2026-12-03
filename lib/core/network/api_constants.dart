@@ -46,4 +46,7 @@ class ReportEndpoints {
 
   static String submit(int visitId) =>
       '/api/representative/visits/$visitId/reports';
+
+  static const history = '/api/representative/reports';
+  static const performance = '/api/representative/performance';
 }

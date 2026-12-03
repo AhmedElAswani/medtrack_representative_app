@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (state is AuthAuthenticated) {
       destination = HomeDashboardScreen(
         user: state.user,
-        reportController: const ReportController(),
+        reportController: context.read<ReportController>(),
       );
     } else if (state is AuthUnauthenticated) {
       destination = const OnboardingScreen();

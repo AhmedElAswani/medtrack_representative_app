@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:medtrack_representative_app/main.dart';
 import 'package:medtrack_representative_app/blocs/auth/auth_bloc.dart';
 import 'package:medtrack_representative_app/blocs/tasks/task_bloc.dart';
@@ -340,30 +341,21 @@ void main() {
     expect(find.byType(ActiveVisitScreen), findsOneWidget);
   });
 
-  testWidgets('report and performance screens show unavailable states', (
+  testWidgets('report and performance screens surface configuration errors', (
     WidgetTester tester,
   ) async {
     final controller = ReportController();
     await tester.pumpWidget(
       MaterialApp(home: ReportsHistoryScreen(reportController: controller)),
     );
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'Report history and performance data are not available in the Representative API.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Report history is not configured.'), findsOneWidget);
 
-    await tester.tap(find.text('View Performance'));
+    await tester.tap(find.byTooltip('Performance'));
     await tester.pumpAndSettle();
     expect(find.byType(PerformanceDashboardScreen), findsOneWidget);
-    expect(
-      find.text(
-        'Report history and performance data are not available in the Representative API.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Performance data is not configured.'), findsOneWidget);
   });
 
   testWidgets('notifications screen reports unavailable API support', (
@@ -496,22 +488,26 @@ void main() {
 }
 
 Widget _loginScreenApp([AuthGateway? authGateway]) {
-  return MultiBlocProvider(
-    providers: [
-      BlocProvider<AuthBloc>(
-        create: (_) => AuthBloc(authGateway: authGateway ?? _FakeAuthGateway()),
-      ),
-      BlocProvider<TaskBloc>(
-        create: (_) => TaskBloc(taskGateway: _FakeTaskGateway()),
-      ),
-      BlocProvider<VisitBloc>(
-        create: (_) => VisitBloc(
-          visitGateway: _FakeVisitGateway(),
-          locationGateway: _FakeLocationGateway(),
-        )..add(ActiveVisitRequested()),
-      ),
-    ],
-    child: const MaterialApp(home: LoginScreen()),
+  return ChangeNotifierProvider<ReportController>(
+    create: (_) => ReportController(),
+    child: MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(
+          create: (_) =>
+              AuthBloc(authGateway: authGateway ?? _FakeAuthGateway()),
+        ),
+        BlocProvider<TaskBloc>(
+          create: (_) => TaskBloc(taskGateway: _FakeTaskGateway()),
+        ),
+        BlocProvider<VisitBloc>(
+          create: (_) => VisitBloc(
+            visitGateway: _FakeVisitGateway(),
+            locationGateway: _FakeLocationGateway(),
+          )..add(ActiveVisitRequested()),
+        ),
+      ],
+      child: const MaterialApp(home: LoginScreen()),
+    ),
   );
 }
 

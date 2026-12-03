@@ -77,7 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
             MaterialPageRoute<void>(
               builder: (_) => HomeDashboardScreen(
                 user: state.user,
-                reportController: ReportController(),
+                reportController: context.read<ReportController>(),
               ),
             ),
           );
