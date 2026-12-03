@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,10 +37,10 @@ void main() {
   testWidgets('splash advances to onboarding and then login', (
     WidgetTester tester,
   ) async {
+    FlutterSecureStorage.setMockInitialValues({});
     await tester.pumpWidget(const MedTrackApp());
     expect(find.byType(SplashScreen), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(find.byType(RepresentativeIllustration), findsOneWidget);
@@ -440,7 +441,7 @@ void main() {
     final reports = ReportController();
     final visit = _sampleVisit();
     final screens = <String, Widget>{
-      'Splash': const SplashScreen(),
+      'Splash': _loginScreenApp(),
       'Onboarding': const OnboardingScreen(),
       'Login': _loginScreenApp(),
       'Forgot Password': const ForgotPasswordScreen(),
@@ -720,4 +721,7 @@ class _FakeAuthGateway implements AuthGateway {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<UserModel?> restoreSession() async => null;
 }

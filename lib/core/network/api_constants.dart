@@ -1,13 +1,18 @@
 class ApiConstants {
   const ApiConstants._();
 
-  static const baseUrl = 'http://192.168.1.2:5097';
+  static const baseUrl = String.fromEnvironment(
+    'MEDTRACK_API_BASE_URL',
+    defaultValue: 'http://localhost:5097',
+  );
 }
 
 class AuthEndpoints {
   const AuthEndpoints._();
 
   static const login = '/api/Auth/login';
+  static const refresh = '/api/Auth/refresh';
+  static const logout = '/api/Auth/logout';
 }
 
 class CurrentUserEndpoints {
@@ -21,8 +26,7 @@ class TaskEndpoints {
 
   static const list = '/api/representative/tasks';
 
-  static String details(int taskId) =>
-      '/api/representative/tasks/$taskId';
+  static String details(int taskId) => '/api/representative/tasks/$taskId';
 
   static String startVisit(int taskId) =>
       '/api/representative/tasks/$taskId/visits/start';

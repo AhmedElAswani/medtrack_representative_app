@@ -12,7 +12,10 @@ import 'repositories/task_repository.dart';
 import 'repositories/visit_repository.dart';
 import 'services/location_service.dart';
 import 'theme/app_theme.dart';
+import 'views/screens/login_screen.dart';
 import 'views/screens/splash_screen.dart';
+
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
   runApp(const MedTrackApp());
@@ -70,11 +73,22 @@ class MedTrackApp extends StatelessWidget {
             )..add(ActiveVisitRequested()),
           ),
         ],
-        child: MaterialApp(
-          title: 'MedTrack Representative App',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          home: const SplashScreen(),
+        child: BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              current is AuthSessionExpired && previous is! AuthSessionExpired,
+          listener: (context, state) {
+            _navigatorKey.currentState?.pushAndRemoveUntil(
+              MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+              (route) => false,
+            );
+          },
+          child: MaterialApp(
+            navigatorKey: _navigatorKey,
+            title: 'MedTrack Representative App',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            home: const SplashScreen(),
+          ),
         ),
       ),
     );

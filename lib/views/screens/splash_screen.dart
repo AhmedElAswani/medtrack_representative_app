@@ -1,9 +1,12 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../controllers/report_controller.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/medtrack_logo.dart';
+import 'home_dashboard_screen.dart';
+import 'login_screen.dart';
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -14,57 +17,69 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Timer? _navigationTimer;
-
   @override
   void initState() {
     super.initState();
-    _navigationTimer = Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const OnboardingScreen()),
-      );
-    });
+    context.read<AuthBloc>().add(RestoreSessionRequested());
   }
 
-  @override
-  void dispose() {
-    _navigationTimer?.cancel();
-    super.dispose();
+  void _handleAuthState(BuildContext context, AuthState state) {
+    final Widget destination;
+    if (state is AuthAuthenticated) {
+      destination = HomeDashboardScreen(
+        user: state.user,
+        reportController: const ReportController(),
+      );
+    } else if (state is AuthUnauthenticated) {
+      destination = const OnboardingScreen();
+    } else {
+      destination = const LoginScreen();
+    }
+
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => destination));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.48, 1],
-            colors: [AppColors.white, AppColors.lightGreen],
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (_, state) =>
+          state is AuthAuthenticated ||
+          state is AuthUnauthenticated ||
+          state is AuthSessionExpired ||
+          state is AuthFailure,
+      listener: (context, state) => _handleAuthState(context, state),
+      child: Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.48, 1],
+              colors: [AppColors.white, AppColors.lightGreen],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Spacer(),
-              const MedTrackLogo(markSize: 72, titleSize: 28),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildPageDot(isSelected: true),
-                    const SizedBox(width: 6),
-                    _buildPageDot(),
-                    const SizedBox(width: 6),
-                    _buildPageDot(),
-                  ],
+          child: SafeArea(
+            child: Column(
+              children: [
+                const Spacer(),
+                const MedTrackLogo(markSize: 72, titleSize: 28),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildPageDot(isSelected: true),
+                      const SizedBox(width: 6),
+                      _buildPageDot(),
+                      const SizedBox(width: 6),
+                      _buildPageDot(),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

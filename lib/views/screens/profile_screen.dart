@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
 import '../../controllers/report_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/representative_illustration.dart';
+import 'login_screen.dart';
 import 'performance_dashboard_screen.dart';
 import 'settings_screen.dart';
 
@@ -56,6 +59,14 @@ class ProfileScreen extends StatelessWidget {
   void _openSettings(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+  }
+
+  void _logout(BuildContext context) {
+    context.read<AuthBloc>().add(LogoutRequested());
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
   }
 
   void _openHelp(BuildContext context) {
@@ -129,6 +140,12 @@ class ProfileScreen extends StatelessWidget {
                         icon: Icons.help_outline,
                         label: 'Help & Support',
                         onTap: () => _openHelp(context),
+                      ),
+                      const Divider(height: 1),
+                      _buildProfileAction(
+                        icon: Icons.logout,
+                        label: 'Log Out',
+                        onTap: () => _logout(context),
                       ),
                     ],
                   ),
