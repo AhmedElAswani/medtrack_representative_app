@@ -95,7 +95,7 @@ class MedTrackApp extends StatelessWidget {
             },
             child: MaterialApp(
               navigatorKey: _navigatorKey,
-              title: 'MedTrack Representative App',
+              title: 'MedTrack Representative',
               debugShowCheckedModeBanner: false,
               theme: AppTheme.lightTheme,
               home: const SplashScreen(),

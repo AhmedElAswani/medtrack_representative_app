@@ -1,10 +1,18 @@
+import 'package:flutter/foundation.dart';
+
 class ApiConstants {
   const ApiConstants._();
 
-  static const baseUrl = String.fromEnvironment(
+  static const environmentBaseUrl = String.fromEnvironment(
     'MEDTRACK_API_BASE_URL',
-    defaultValue: 'http://localhost:5097',
   );
+
+  static String get baseUrl {
+    if (environmentBaseUrl.isNotEmpty) return environmentBaseUrl;
+    return defaultTargetPlatform == TargetPlatform.android
+        ? 'http://10.0.2.2:5098'
+        : 'http://127.0.0.1:5098';
+  }
 }
 
 class AuthEndpoints {
