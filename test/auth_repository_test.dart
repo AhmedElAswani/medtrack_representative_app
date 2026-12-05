@@ -137,6 +137,38 @@ void main() {
     );
   });
 
+  test('pending invitation accounts receive an activation message', () async {
+    final apiClient = _apiClient((request) async {
+      return ResponseBody.fromString(
+        jsonEncode({
+          'code': 'ACCOUNT_PENDING_ACTIVATION',
+          'message': 'Accept your invitation before signing in.',
+        }),
+        403,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+    final tokenStorage = TokenStorage();
+    final repository = AuthRepository(
+      apiClient: apiClient,
+      tokenStorage: tokenStorage,
+    );
+
+    await expectLater(
+      repository.login(email: 'rep@example.com', password: 'secret'),
+      throwsA(
+        isA<AuthException>().having(
+          (error) => error.message,
+          'message',
+          'Your account is pending activation. Open the invitation link to set your password.',
+        ),
+      ),
+    );
+    expect(await tokenStorage.readValidAccessToken(), isNull);
+  });
+
   test('401 protected responses clear the saved token', () async {
     final tokenStorage = TokenStorage();
     await tokenStorage.save(

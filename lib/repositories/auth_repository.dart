@@ -227,6 +227,15 @@ class AuthRepository implements AuthGateway, SessionExpirationAwareAuthGateway {
 
   AuthException _requestError(DioException error, {required bool isLogin}) {
     final statusCode = error.response?.statusCode;
+    final responseData = error.response?.data;
+    final errorCode = responseData is Map
+        ? responseData['code']?.toString()
+        : null;
+    if (isLogin && errorCode == 'ACCOUNT_PENDING_ACTIVATION') {
+      return const AuthException(
+        'Your account is pending activation. Open the invitation link to set your password.',
+      );
+    }
     if (isLogin && statusCode == 401) {
       return const AuthException('Invalid email or password.');
     }
