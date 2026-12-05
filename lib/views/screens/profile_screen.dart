@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/tasks/task_bloc.dart';
 import '../../controllers/report_controller.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_colors.dart';
@@ -63,6 +64,7 @@ class ProfileScreen extends StatelessWidget {
 
   void _logout(BuildContext context) {
     reportController.clear();
+    context.read<TaskBloc>().add(TaskListCleared());
     context.read<AuthBloc>().add(LogoutRequested());
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),

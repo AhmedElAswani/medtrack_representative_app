@@ -17,18 +17,7 @@ class TaskRepository implements TaskGateway {
 
   @override
   Future<List<TaskModel>> fetchTasks() async {
-    final today = DateTime.now();
-    final requests = <Future<List<TaskModel>>>[
-      _fetchTasksForDate(isToday: true),
-      for (var daysAhead = 1; daysAhead <= 7; daysAhead++)
-        _fetchTasksForDate(
-          date: DateTime(today.year, today.month, today.day + daysAhead),
-          isToday: false,
-        ),
-    ];
-
-    final taskLists = await Future.wait(requests);
-    final tasks = taskLists.expand((tasks) => tasks).toList();
+    final tasks = await _fetchTasksForDate();
     tasks.sort(
       (left, right) => left.scheduledDate.compareTo(right.scheduledDate),
     );
@@ -55,10 +44,7 @@ class TaskRepository implements TaskGateway {
     }
   }
 
-  Future<List<TaskModel>> _fetchTasksForDate({
-    DateTime? date,
-    required bool isToday,
-  }) async {
+  Future<List<TaskModel>> _fetchTasksForDate({DateTime? date}) async {
     try {
       final response = await apiClient.dio.get(
         TaskEndpoints.list,
@@ -74,7 +60,7 @@ class TaskRepository implements TaskGateway {
             if (item is! Map) {
               throw const FormatException('Invalid task list item.');
             }
-            return TaskModel.fromApiJson(_jsonObject(item), isToday: isToday);
+            return TaskModel.fromApiJson(_jsonObject(item));
           })
           .toList(growable: false);
     } on DioException catch (error) {

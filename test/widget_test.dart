@@ -191,6 +191,80 @@ void main() {
     },
   );
 
+  testWidgets('dashboard picks up an assignment while the app stays open', (
+    tester,
+  ) async {
+    final gateway = _PollingTaskGateway(_sampleTasks().take(1).toList());
+    await tester.pumpWidget(
+      _withAppBlocs(
+        MaterialApp(
+          home: HomeDashboardScreen(
+            user: const UserModel(
+              name: 'Ahmed Mohamed',
+              email: 'rep@example.com',
+              role: 'Sales Representative',
+            ),
+            reportController: ReportController(),
+          ),
+        ),
+        taskGateway: gateway,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('ABC Pharma'), findsOneWidget);
+    expect(gateway.fetchCount, 1);
+
+    gateway.tasks = [_assignedTask('55', 'Newly Assigned Pharma')];
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+
+    expect(gateway.fetchCount, 2);
+    expect(find.text('Newly Assigned Pharma'), findsOneWidget);
+  });
+
+  testWidgets(
+    'opening tasks refreshes loaded data and polling keeps it current',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final gateway = _PollingTaskGateway(_sampleTasks().take(1).toList());
+      await tester.pumpWidget(
+        _withAppBlocs(
+          MaterialApp(
+            home: HomeDashboardScreen(
+              user: const UserModel(
+                name: 'Ahmed Mohamed',
+                email: 'rep@example.com',
+                role: 'Sales Representative',
+              ),
+              reportController: ReportController(),
+            ),
+          ),
+          taskGateway: gateway,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(gateway.fetchCount, 1);
+
+      gateway.tasks = [_assignedTask('56', 'Fresh Assigned Pharma')];
+      await tester.tap(find.text('Tasks'));
+      await tester.pumpAndSettle();
+
+      expect(gateway.fetchCount, 2);
+      expect(find.text('Visit Fresh Assigned Pharma'), findsOneWidget);
+
+      gateway.tasks = [_assignedTask('56', 'Fresh Assigned Pharma')];
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+
+      expect(gateway.fetchCount, 3);
+      expect(find.text('Visit Fresh Assigned Pharma'), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'assigned task list has no local creation or completion controls',
     (WidgetTester tester) async {
@@ -556,6 +630,37 @@ class _FakeTaskGateway implements TaskGateway {
       ],
     );
   }
+}
+
+class _PollingTaskGateway implements TaskGateway {
+  _PollingTaskGateway(this.tasks);
+
+  List<TaskModel> tasks;
+  int fetchCount = 0;
+
+  @override
+  Future<List<TaskModel>> fetchTasks() async {
+    fetchCount++;
+    return List.of(tasks);
+  }
+
+  @override
+  Future<TaskModel> fetchTaskDetails(TaskModel task) async => task;
+}
+
+TaskModel _assignedTask(String id, String customerName) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return TaskModel(
+    id: id,
+    apiId: int.parse(id),
+    title: 'Visit $customerName',
+    customerName: customerName,
+    schedule: 'Today',
+    scheduledDate: today,
+    isToday: true,
+    status: 'Scheduled',
+  );
 }
 
 List<TaskModel> _sampleTasks() {

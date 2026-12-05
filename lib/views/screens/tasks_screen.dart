@@ -33,8 +33,15 @@ class _TasksScreenState extends State<TasksScreen> {
   @override
   void initState() {
     super.initState();
-    if (context.read<TaskBloc>().state is TaskInitial) {
-      context.read<TaskBloc>().add(TaskListRequested());
+    _refreshTasks();
+  }
+
+  void _refreshTasks() {
+    final taskBloc = context.read<TaskBloc>();
+    if (taskBloc.state is TaskLoaded) {
+      taskBloc.add(TaskRefreshRequested());
+    } else {
+      taskBloc.add(TaskListRequested());
     }
   }
 
@@ -110,7 +117,7 @@ class _TasksScreenState extends State<TasksScreen> {
           ),
           IconButton(
             tooltip: 'Refresh tasks',
-            onPressed: () => context.read<TaskBloc>().add(TaskListRequested()),
+            onPressed: _refreshTasks,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -134,6 +141,28 @@ class _TasksScreenState extends State<TasksScreen> {
                 final tasks = _visibleTasks(state);
                 return Column(
                   children: [
+                    if (state.isRefreshing) const LinearProgressIndicator(),
+                    if (state.refreshError != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Could not refresh tasks: ${state.refreshError}',
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _refreshTasks,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                       child: Row(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -30,16 +32,53 @@ class HomeDashboardScreen extends StatefulWidget {
   State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
 }
 
-class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
+class _HomeDashboardScreenState extends State<HomeDashboardScreen>
+    with WidgetsBindingObserver {
+  Timer? _taskRefreshTimer;
+
   @override
   void initState() {
     super.initState();
-    if (context.read<TaskBloc>().state is TaskInitial) {
-      context.read<TaskBloc>().add(TaskListRequested());
-    }
+    WidgetsBinding.instance.addObserver(this);
+    _requestTaskRefresh();
+    _taskRefreshTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _requestTaskRefresh(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.reportController.loadPerformance();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _requestTaskRefresh();
+      _taskRefreshTimer ??= Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _requestTaskRefresh(),
+      );
+    } else {
+      _taskRefreshTimer?.cancel();
+      _taskRefreshTimer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _taskRefreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _requestTaskRefresh() {
+    final taskBloc = context.read<TaskBloc>();
+    final state = taskBloc.state;
+    if (state is TaskLoaded) {
+      taskBloc.add(TaskRefreshRequested());
+    } else if (state is TaskInitial || state is TaskLoadFailure) {
+      taskBloc.add(TaskListRequested());
+    }
   }
 
   Future<void> _openTasks() async {
@@ -253,6 +292,31 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             if (loading) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),
+            ],
+            if (loaded?.isRefreshing == true) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            if (loaded?.refreshError != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Could not refresh tasks: ${loaded!.refreshError}',
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        context.read<TaskBloc>().add(TaskRefreshRequested()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
             ],
             if (state is TaskLoadFailure) ...[
               const SizedBox(height: 10),

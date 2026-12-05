@@ -7,6 +7,10 @@ sealed class TaskEvent {}
 
 final class TaskListRequested extends TaskEvent {}
 
+final class TaskRefreshRequested extends TaskEvent {}
+
+final class TaskListCleared extends TaskEvent {}
+
 final class TaskFilterChanged extends TaskEvent {
   TaskFilterChanged(this.filter);
 
@@ -38,15 +42,19 @@ final class TaskLoaded extends TaskState {
     required this.allTasks,
     this.filter = TaskFilter.all,
     this.detailsLoading = false,
+    this.isRefreshing = false,
     this.selectedDetails,
     this.detailsError,
+    this.refreshError,
   });
 
   final List<TaskModel> allTasks;
   final TaskFilter filter;
   final bool detailsLoading;
+  final bool isRefreshing;
   final TaskModel? selectedDetails;
   final String? detailsError;
+  final String? refreshError;
 
   List<TaskModel> get visibleTasks => switch (filter) {
     TaskFilter.all => allTasks,
@@ -61,20 +69,28 @@ final class TaskLoaded extends TaskState {
       allTasks.where((task) => !task.isToday).toList();
 
   TaskLoaded copyWith({
+    List<TaskModel>? allTasks,
     TaskFilter? filter,
     bool? detailsLoading,
+    bool? isRefreshing,
     TaskModel? selectedDetails,
     String? detailsError,
+    String? refreshError,
     bool clearDetails = false,
+    bool clearRefreshError = false,
   }) {
     return TaskLoaded(
-      allTasks: allTasks,
+      allTasks: allTasks ?? this.allTasks,
       filter: filter ?? this.filter,
       detailsLoading: detailsLoading ?? this.detailsLoading,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
       selectedDetails: clearDetails
           ? null
           : selectedDetails ?? this.selectedDetails,
       detailsError: clearDetails ? null : detailsError ?? this.detailsError,
+      refreshError: clearRefreshError
+          ? null
+          : refreshError ?? this.refreshError,
     );
   }
 }
@@ -82,24 +98,80 @@ final class TaskLoaded extends TaskState {
 class TaskBloc extends Bloc<TaskEvent, TaskState> {
   TaskBloc({required this.taskGateway}) : super(TaskInitial()) {
     on<TaskListRequested>(_onTaskListRequested);
+    on<TaskRefreshRequested>(_onTaskRefreshRequested);
+    on<TaskListCleared>(_clearTaskList);
     on<TaskFilterChanged>(_onTaskFilterChanged);
     on<TaskDetailsRequested>(_onTaskDetailsRequested);
     on<TaskDetailsCleared>(_onTaskDetailsCleared);
   }
 
   final TaskGateway taskGateway;
+  final Set<int> _fetchingTaskGenerations = {};
+  int _taskLoadGeneration = 0;
 
   Future<void> _onTaskListRequested(
     TaskListRequested event,
     Emitter<TaskState> emit,
   ) async {
+    final generation = _taskLoadGeneration;
+    if (!_fetchingTaskGenerations.add(generation)) return;
     emit(TaskLoading());
     try {
       final tasks = await taskGateway.fetchTasks();
-      emit(TaskLoaded(allTasks: tasks));
+      if (generation == _taskLoadGeneration) {
+        emit(TaskLoaded(allTasks: tasks));
+      }
     } on TaskApiException catch (error) {
-      emit(TaskLoadFailure(error.message));
+      if (generation == _taskLoadGeneration) {
+        emit(TaskLoadFailure(error.message));
+      }
+    } finally {
+      _fetchingTaskGenerations.remove(generation);
     }
+  }
+
+  Future<void> _onTaskRefreshRequested(
+    TaskRefreshRequested event,
+    Emitter<TaskState> emit,
+  ) async {
+    final currentState = state;
+    final generation = _taskLoadGeneration;
+    if (currentState is! TaskLoaded ||
+        !_fetchingTaskGenerations.add(generation)) {
+      return;
+    }
+
+    emit(currentState.copyWith(isRefreshing: true, clearRefreshError: true));
+    try {
+      final tasks = await taskGateway.fetchTasks();
+      final loadedState = state;
+      if (generation == _taskLoadGeneration && loadedState is TaskLoaded) {
+        emit(
+          loadedState.copyWith(
+            allTasks: tasks,
+            isRefreshing: false,
+            clearRefreshError: true,
+          ),
+        );
+      }
+    } on TaskApiException catch (error) {
+      final loadedState = state;
+      if (generation == _taskLoadGeneration && loadedState is TaskLoaded) {
+        emit(
+          loadedState.copyWith(
+            isRefreshing: false,
+            refreshError: error.message,
+          ),
+        );
+      }
+    } finally {
+      _fetchingTaskGenerations.remove(generation);
+    }
+  }
+
+  void _clearTaskList(TaskListCleared event, Emitter<TaskState> emit) {
+    _taskLoadGeneration++;
+    emit(TaskInitial());
   }
 
   void _onTaskFilterChanged(TaskFilterChanged event, Emitter<TaskState> emit) {

@@ -16,50 +16,35 @@ void main() {
   });
 
   test(
-    'loads today and the next seven dates using the task-list endpoint',
+    'loads all upcoming tasks in one request and uses company-day flags',
     () async {
       final today = DateTime.now();
       final todayString = _formatDate(today);
-      final queriedDates = <String>[];
-      var omittedDateRequests = 0;
+      final dayEight = _formatDate(today.add(const Duration(days: 8)));
+      final dayThirty = _formatDate(today.add(const Duration(days: 30)));
+      var requests = 0;
       final repository = TaskRepository(
         apiClient: _apiClient((request) async {
           expect(request.path, TaskEndpoints.list);
-          final date = request.queryParameters['date'] as String?;
-          if (date == null) {
-            omittedDateRequests++;
-          } else {
-            queriedDates.add(date);
-          }
-          final requestDate = date ?? todayString;
+          requests++;
+          expect(request.queryParameters['date'], isNull);
           return _jsonResponse([
-            {
-              'id': requestDate == todayString ? 42 : 43,
-              'scheduledDate': requestDate,
-              'status': 'Scheduled',
-              'customer': {
-                'id': 7,
-                'name': 'Client Name',
-                'address': null,
-                'phone': null,
-              },
-            },
+            _taskJson(42, todayString, isToday: true),
+            _taskJson(43, dayEight, isToday: false),
+            _taskJson(44, dayThirty, isToday: false),
           ]);
         }),
       );
 
       final tasks = await repository.fetchTasks();
 
-      expect(omittedDateRequests, 1);
-      expect(queriedDates, hasLength(7));
-      expect(
-        queriedDates,
-        contains(_formatDate(today.add(const Duration(days: 7)))),
-      );
-      expect(tasks, hasLength(8));
+      expect(requests, 1);
+      expect(tasks, hasLength(3));
+      expect(tasks.map((task) => task.id).toSet(), hasLength(3));
       expect(tasks.first.isToday, isTrue);
       expect(tasks.first.customerName, 'Client Name');
       expect(tasks.skip(1).every((task) => !task.isToday), isTrue);
+      expect(tasks.last.scheduledDate, DateTime.parse(dayThirty));
     },
   );
 
@@ -117,6 +102,18 @@ void main() {
     },
   );
 }
+
+Map<String, Object?> _taskJson(
+  int id,
+  String date, {
+  required bool isToday,
+}) => {
+  'id': id,
+  'scheduledDate': date,
+  'isToday': isToday,
+  'status': 'Scheduled',
+  'customer': {'id': 7, 'name': 'Client Name', 'address': null, 'phone': null},
+};
 
 ApiClient _apiClient(
   Future<ResponseBody> Function(RequestOptions request) respond,

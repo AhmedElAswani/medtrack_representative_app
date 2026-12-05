@@ -84,14 +84,18 @@ class MedTrackApp extends StatelessWidget {
           ],
           child: BlocListener<AuthBloc, AuthState>(
             listenWhen: (previous, current) =>
-                current is AuthSessionExpired &&
-                previous is! AuthSessionExpired,
+                (current is AuthSessionExpired &&
+                    previous is! AuthSessionExpired) ||
+                current is AuthUnauthenticated,
             listener: (context, state) {
               context.read<ReportController>().clear();
-              _navigatorKey.currentState?.pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-                (route) => false,
-              );
+              context.read<TaskBloc>().add(TaskListCleared());
+              if (state is AuthSessionExpired) {
+                _navigatorKey.currentState?.pushAndRemoveUntil(
+                  MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
             },
             child: MaterialApp(
               navigatorKey: _navigatorKey,

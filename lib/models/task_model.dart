@@ -31,10 +31,7 @@ class TaskModel {
   final double? customerLongitude;
   final List<TaskMedicine> medicines;
 
-  factory TaskModel.fromApiJson(
-    Map<String, dynamic> json, {
-    required bool isToday,
-  }) {
+  factory TaskModel.fromApiJson(Map<String, dynamic> json, {bool? isToday}) {
     final id = json['id'];
     final scheduledDate = json['scheduledDate'];
     final status = json['status'];
@@ -63,6 +60,15 @@ class TaskModel {
     if (date == null) {
       throw const FormatException('Invalid task scheduled date.');
     }
+
+    final responseIsToday = json['isToday'];
+    if (responseIsToday != null && responseIsToday is! bool) {
+      throw const FormatException('Invalid task current-day flag.');
+    }
+    final scheduledForToday =
+        isToday ??
+        responseIsToday as bool? ??
+        _isSameDate(date, DateTime.now());
 
     final rawMedicines = json['medicines'];
     if (rawMedicines != null && rawMedicines is! List) {
@@ -95,7 +101,7 @@ class TaskModel {
       throw const FormatException('Invalid customer contact details.');
     }
 
-    final dateLabel = _dateLabel(date, isToday);
+    final dateLabel = _dateLabel(date, scheduledForToday);
     final name = customerName.trim();
     return TaskModel(
       id: id.toString(),
@@ -104,7 +110,7 @@ class TaskModel {
       customerName: name,
       schedule: dateLabel,
       scheduledDate: date,
-      isToday: isToday,
+      isToday: scheduledForToday,
       status: status,
       customerId: customerId,
       customerAddress: customerAddress is String ? customerAddress : null,
@@ -118,6 +124,11 @@ class TaskModel {
       medicines: medicines,
     );
   }
+
+  static bool _isSameDate(DateTime first, DateTime second) =>
+      first.year == second.year &&
+      first.month == second.month &&
+      first.day == second.day;
 
   static String _dateLabel(DateTime date, bool isToday) {
     const months = [
